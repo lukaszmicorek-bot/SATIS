@@ -22231,7 +22231,7 @@ function updateCapdNormSourceAccess() {
 
 function capdNormSourceAge(age, source = "neuroflow") {
   const numericAge = Number(age);
-  if (!Number.isFinite(numericAge)) return null;
+  if (!Number.isFinite(numericAge) || numericAge >= 18) return null;
   if (source === "table-pdf") return numericAge < 5 ? null : Math.min(11, Math.floor(numericAge));
   if (numericAge < 4) return null;
   return numericAge > 12 ? 13 : Math.floor(numericAge);
@@ -22379,7 +22379,7 @@ function capdNormalConclusionText(results) {
 }
 
 function capdSuggestedConclusionText(age, conclusionType, results, includeMtr = false) {
-  if (age === null) return "";
+  if (age === null || age >= 18) return "";
   const text = capdAbnormalConclusionText(age, conclusionType, results) || capdNormalConclusionText(results);
   if (!text || !includeMtr) return text;
   return `${text}\n\nDodatkowa opcja – przed rozpoczęciem treningu słuchowego\n\nPrzed rozpoczęciem właściwego treningu słuchowego można rozważyć wdrożenie programu Neuroflow – Muzyczny Trening Ruchowy (MTR). Jest to forma aktywności łącząca muzykę, ruch i ćwiczenia koordynacyjne, wspierająca regulację napięcia, koncentrację, koordynację ruchową oraz wyciszenie organizmu. Program może być szczególnie pomocny u dzieci, które wykazują nadwrażliwość słuchową, podwyższone napięcie emocjonalne, łatwo się stresują, mają trudności z wyciszeniem i regulacją emocji lub potrzebują dodatkowego wsparcia w zakresie koncentracji i organizacji ruchu.\n\nMTR może stanowić przygotowanie i uzupełnienie dalszych oddziaływań terapeutycznych, szczególnie w przypadku dzieci wymagających wsparcia w zakresie regulacji napięcia i gotowości do pracy z bodźcami słuchowymi.`;
@@ -22447,7 +22447,8 @@ function syncCapdNormsForAge({ force = false } = {}) {
       input.value = definition?.value || "";
       delete input.dataset.manual;
     }
-    input.placeholder = definition ? "Wpisz normę" : "Brak normy w zestawie – wpisz ręcznie";
+    input.placeholder = age >= 18 ? "Wpisz próg z raportu Neuroflow"
+      : definition ? "Wpisz normę" : "Brak normy w zestawie – wpisz ręcznie";
     updateCapdTestEvaluation(item);
   });
 }
@@ -22489,13 +22490,15 @@ function renderCapdNormReference() {
   capdNormReferenceBody.replaceChildren(...rows);
   const heading = document.querySelector("#capdNormReferencePanel .capd-norm-reference-head h3");
   if (heading) {
-    const ageLabel = selectedAge === 13 ? "wieku powyżej 12 lat" : selectedAge === 12 ? "12 lat" : `${selectedAge} lat`;
-    const sourceLabel = source === "table-pdf" && selectedAge >= 11 ? ", grupa ≥11 lat"
+    const ageLabel = selectedAge === 18 ? "dorosłych (18+)" : selectedAge === 13 ? "wieku 13–17 lat" : `${selectedAge} lat`;
+    const sourceLabel = source === "table-pdf" && sourceAge === 11 && selectedAge >= 11 ? ", grupa ≥11 lat"
       : sourceAge && sourceAge !== selectedAge ? `, według grupy ${sourceAge} lat` : "";
     heading.textContent = `Normy dla ${ageLabel}${sourceLabel}`;
   }
   if (capdNormReferenceNote) {
-    capdNormReferenceNote.textContent = source === "table-pdf"
+    capdNormReferenceNote.textContent = selectedAge >= 18
+      ? "Brak potwierdzonych progów Neuroflow dla dorosłych w dostępnych zestawach. Wpisz normy z raportu dla dorosłych lub z tabeli dostarczonej przez Neuroflow dla użytej wersji testu."
+      : source === "table-pdf"
       ? "Zestawienie z przekazanego PDF: 5–10 lat oraz grupa ≥11 lat. FTP z tabeli przypisano do FPT; DDT UP/UL oznaczają ucho prawe/lewe. DLF dotyczy częstotliwości odniesienia 1000 Hz. Puste pola pozostają bez normy. Dokument nie podaje daty ani wersji norm; zestaw należy dobrać do użytej wersji testu."
       : "Dokładne wartości referencyjne platformy Neuroflow / APD-Medical: TRW, TRS, ASPN-S, DDT i FPT dla wieku 4–9 lat oraz adaptacyjne aGDT i aDLF dla wieku 8–12 lat. Brakujące progi nie są wyliczane ani przenoszone z innej grupy wiekowej. Normę można wpisać ręcznie.";
   }
@@ -22535,18 +22538,18 @@ function updateCapdScope() {
   const testItems = testsPanel?.querySelectorAll("[data-capd-min-age]") || [];
   const ageText = String(capdAgeInput?.value || "").trim();
   const age = ageText === "" ? null : Number(ageText);
-  const normAgeKey = String(capdNormSourceAge(age) || "");
+  const normAgeKey = age >= 18 ? "adult" : String(capdNormSourceAge(age) || "");
   const normAgeChanged = capdForm?.dataset.normAge !== normAgeKey;
   if (capdForm) capdForm.dataset.normAge = normAgeKey;
   syncCapdNormsForAge({ force: normAgeChanged });
   if (Number.isFinite(age) && age >= 4 && capdNormAgeSelect) {
-    const referenceAge = age > 12 ? 13 : Math.max(4, Math.floor(age));
+    const referenceAge = age >= 18 ? 18 : age > 12 ? 13 : Math.max(4, Math.floor(age));
     capdNormAgeSelect.value = String(referenceAge);
   }
   renderCapdNormReference();
   if (age === null || !Number.isFinite(age)) {
     capdScopePanel.dataset.scope = "pending";
-    capdScopeTitle.textContent = "Podaj wiek dziecka";
+    capdScopeTitle.textContent = "Podaj wiek osoby badanej";
     capdScopeDescription.textContent = "Zakres testów zostanie dobrany automatycznie.";
     if (testsPanel) testsPanel.hidden = true;
     renderCapdReport();
@@ -22572,7 +22575,9 @@ function updateCapdScope() {
   }
   capdScopePanel.dataset.scope = "full";
   capdScopeTitle.textContent = "Ocena przetwarzania słuchowego APD";
-  capdScopeDescription.textContent = "Pełny zakres od 8 roku życia: TRW, TRS, ASPN-S, ASPN-Z, DDT, FPT, GDT i DLF.";
+  capdScopeDescription.textContent = age >= 18
+    ? "Osoba dorosła: przepisz wyniki i normy dla wykonanych testów. Progi dla dzieci nie zostaną podstawione."
+    : "Pełny zakres od 8 roku życia: TRW, TRS, ASPN-S, ASPN-Z, DDT, FPT, GDT i DLF.";
   renderCapdReport();
 }
 
@@ -23031,7 +23036,7 @@ function renderCapdReport() {
       ? "3 testy · dziecko poniżej 6 lat"
       : age < 8
         ? "6 testów · wiek 6–7 lat"
-        : "Pełny zakres · od 8 roku życia";
+        : age >= 18 ? "Osoba dorosła" : "Pełny zakres · od 8 roku życia";
   const reportTitle = age !== null && age < 6
     ? "Ocena ryzyka trudności w przetwarzaniu słuchowym"
     : "Ocena przetwarzania słuchowego APD";

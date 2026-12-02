@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261127-3">
+  <link rel="stylesheet" href="styles.css?v=20261202-1">
   </head>
   <body>
     <main class="app-shell">
@@ -2444,7 +2444,7 @@
 
           <form id="capdForm" class="private-form-grid capd-form-grid">
             <label class="person-name-field capd-patient-field">
-              <span>Imię i nazwisko dziecka</span>
+              <span>Imię i nazwisko osoby badanej</span>
               <input id="capdPatientInput" type="text" list="customerNameSuggestions" autocomplete="off">
             </label>
             <label class="capd-pesel-field">
@@ -2480,7 +2480,7 @@
 
             <section id="capdScopePanel" class="capd-scope-panel private-form-wide" data-scope="pending" aria-live="polite">
               <span>Zakres badania</span>
-              <strong id="capdScopeTitle">Podaj wiek dziecka</strong>
+              <strong id="capdScopeTitle">Podaj wiek osoby badanej</strong>
               <p id="capdScopeDescription">Zakres testów zostanie dobrany automatycznie.</p>
             </section>
 
@@ -2517,7 +2517,8 @@
                       <option value="10">10 lat</option>
                       <option value="11">11 lat</option>
                       <option value="12">12 lat</option>
-                      <option value="13">Powyżej 12 lat</option>
+                      <option value="13">13–17 lat</option>
+                      <option value="18">Dorośli (18+)</option>
                     </select>
                   </label>
                 </div>
@@ -3733,26 +3734,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261127-3"></script>
-    <script src="data-layer.js?v=20261127-3"></script>
-    <script src="sync-layer.js?v=20261127-3"></script>
-    <script src="traffic-meter.js?v=20261127-3"></script>
-    <script src="repair-returns.js?v=20261127-3"></script>
-    <script src="offline-vault.js?v=20261127-3"></script>
-    <script src="offline-forms.js?v=20261127-3"></script>
-    <script src="stock-audit.js?v=20261127-3"></script>
-    <script src="complaint-shipping.js?v=20261127-3"></script>
-    <script src="vacation-attendance.js?v=20261127-3"></script>
-    <script src="tasks.js?v=20261127-3"></script>
-    <script src="client-journey.js?v=20261127-3"></script>
-    <script src="statistics.js?v=20261127-3"></script>
-    <script src="clients.js?v=20261127-3"></script>
-    <script src="tinnitus-forms.js?v=20261127-3"></script>
-    <script src="care-form.js?v=20261127-3"></script>
-    <script src="accessory-catalog.js?v=20261127-3"></script>
-    <script src="repair-catalog.js?v=20261127-3"></script>
-    <script src="wsa-repair-groups.js?v=20261127-3"></script>
-    <script src="mail-merge.js?v=20261127-3"></script>
-  <script src="app.js?v=20261127-3"></script>
+    <script src="supabase-config.js?v=20261202-1"></script>
+    <script src="data-layer.js?v=20261202-1"></script>
+    <script src="sync-layer.js?v=20261202-1"></script>
+    <script src="traffic-meter.js?v=20261202-1"></script>
+    <script src="repair-returns.js?v=20261202-1"></script>
+    <script src="offline-vault.js?v=20261202-1"></script>
+    <script src="offline-forms.js?v=20261202-1"></script>
+    <script src="stock-audit.js?v=20261202-1"></script>
+    <script src="complaint-shipping.js?v=20261202-1"></script>
+    <script src="vacation-attendance.js?v=20261202-1"></script>
+    <script src="tasks.js?v=20261202-1"></script>
+    <script src="client-journey.js?v=20261202-1"></script>
+    <script src="statistics.js?v=20261202-1"></script>
+    <script src="clients.js?v=20261202-1"></script>
+    <script src="tinnitus-forms.js?v=20261202-1"></script>
+    <script src="care-form.js?v=20261202-1"></script>
+    <script src="accessory-catalog.js?v=20261202-1"></script>
+    <script src="repair-catalog.js?v=20261202-1"></script>
+    <script src="wsa-repair-groups.js?v=20261202-1"></script>
+    <script src="mail-merge.js?v=20261202-1"></script>
+  <script src="app.js?v=20261202-1"></script>
   </body>
 </html>

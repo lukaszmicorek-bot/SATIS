@@ -13570,19 +13570,22 @@ tbody tr.demo-return-critical:hover {
 .devices-table .device-loan-pill {
   min-height: 23px;
   padding: 2px 6px;
-  border: 1px solid #b9d7d5;
+  border: 1px solid #164b78;
   border-radius: 6px;
-  background: #eaf5f4;
-  color: #176662;
+  background: #175a92;
+  color: #fff;
   font-size: 11px;
   font-weight: 750;
   line-height: 1.25;
   white-space: nowrap;
 }
-.devices-table .device-loan-pill:hover,
+.devices-table .device-loan-pill:not(.device-loan-conflict):is(:hover, :focus-visible) {
+  background: #12446f;
+  border-color: #12446f;
+}
 .devices-table .device-loan-pill:focus-visible {
-  background: #dcefed;
-  border-color: #77afaa;
+  outline: 2px solid #175a92;
+  outline-offset: 2px;
 }
 .devices-table .device-loan-conflict {
   color: #913d50;

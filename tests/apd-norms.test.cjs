@@ -160,8 +160,8 @@ test('the supplied PDF is a separate norm set, with empty cells and the 11-plus 
   assert.equal(context.normFor('GDT', 8, 'table-pdf').value, '≤ 8');
   assert.equal(context.normFor('DLF', 10, 'table-pdf').value, '≤ 25');
   assert.match(context.normFor('DLF', 8, 'table-pdf').note, /1000 Hz/);
-  assert.equal(context.normFor('ASPN-S', 18, 'table-pdf').value, '≤ -3');
-  assert.equal(context.normFor('DDT', 18, 'table-pdf').value, 'P ≥ 80; L ≥ 70');
+  assert.equal(context.normFor('ASPN-S', 17, 'table-pdf').value, '≤ -3');
+  assert.equal(context.normFor('DDT', 17, 'table-pdf').value, 'P ≥ 80; L ≥ 70');
   assert.equal(context.normFor('TRW', 4, 'table-pdf'), null);
   assert.equal(context.normFor('ASPN-Z', 5, 'table-pdf'), null);
   assert.equal(context.normFor('GDT', 7, 'table-pdf'), null);
@@ -169,6 +169,40 @@ test('the supplied PDF is a separate norm set, with empty cells and the 11-plus 
   assert.match(html, /id="capdNormSourceSelect"/);
   assert.match(app, /normSource: entry\.normSource === "table-pdf"/);
   assert.match(app, /capdNormSourceSelect\.value = historyEntry\.normSource/);
+});
+
+test('The adult reference has no child thresholds or automatic pediatric conclusions', () => {
+  for (const source of ['neuroflow', 'table-pdf']) {
+    for (const age of [18, 34, 75]) {
+      for (const code of ['TRW', 'TRS', 'ASPN-S', 'ASPN-Z', 'DDT', 'FPT', 'GDT', 'DLF']) {
+        assert.equal(context.normFor(code, age, source), null, `${source} / ${age} / ${code}`);
+      }
+    }
+  }
+  const results = [{code: 'TRW', value: '420', norm: '≤ 400', unit: 'ms'}];
+  assert.equal(context.evaluate('TRW', '420', ''), '');
+  assert.equal(context.evaluate('TRW', '420', '≤ 400'), 'bad', 'verified thresholds can still be entered manually');
+  assert.equal(context.capdSuggestedConclusionText(18, 'features', results, true), '');
+  assert.notEqual(context.capdSuggestedConclusionText(17, 'features', results), '');
+  assert.match(html, /<option value="18">Dorośli \(18\+\)<\/option>/);
+});
+
+test('Switching from 17 to 18 clears prior norms, but keeps manual norms within the adult group', () => {
+  const calls = [];
+  const c = vm.createContext({
+    capdScopePanel: {dataset: {}}, capdScopeTitle: {}, capdScopeDescription: {},
+    capdNormAgeSelect: {}, capdAgeInput: {value: '17'}, capdForm: {dataset: {normAge: '13'}},
+    document: {querySelector: () => null}, capdNormSourceAge: context.capdNormSourceAge,
+    syncCapdNormsForAge: options => calls.push(options.force), renderCapdNormReference() {}, renderCapdReport() {}
+  });
+  vm.runInContext(app.slice(app.indexOf('function updateCapdScope('), app.indexOf('function capdAgeValue(')), c);
+  c.updateCapdScope();
+  assert.equal(c.capdNormAgeSelect.value, '13');
+  c.capdAgeInput.value = '18'; c.updateCapdScope();
+  assert.equal(c.capdNormAgeSelect.value, '18');
+  assert.match(c.capdScopeDescription.textContent, /Progi dla dzieci nie zostaną podstawione/);
+  c.capdAgeInput.value = '42'; c.updateCapdScope();
+  assert.deepEqual(calls, [false, true, false]);
 });
 
 test('APD proposes text only for results outside an entered norm', () => {
