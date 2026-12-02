@@ -199,3 +199,24 @@ test('Base rental badge opens the current contract, not a stale or ambiguous loa
   badge.handlers.click();assert.equal(c.opened, null);assert.match(c.warning, /kilku aktywnych/);
   assert.match(extract('renderDeviceViews'), /const loansBySerial = activePricingLoansBySerial\(\)/);
 });
+
+test('active Base loans block sales and invoices for anyone except the unambiguous borrower', () => {
+  const c = baseLoanContext();
+  for (const name of ['normalizeDeviceType','normalizeSalesInvoice','normalize','titleCaseName','customerNameLookupKey','isFullPersonName','deviceLoanSaleDecision']) vm.runInContext(extract(name), c);
+  const entry = {id:'active',customer:'Łucja Żółć',number:'1/11/2026',periodFrom:'2026-11-20',rightDevice:{serial:'AB-123'}};
+  c.pricingLoanHistory = [entry];
+  const previous = {id:'device',type:'NA STANIE',serialNumber:'21AB123'};
+  const sale = {...previous,type:'SPRZEDANY',salesInvoice:'FS 01/2026',customerName:'Inna Osoba'};
+  assert.equal(c.deviceLoanSaleDecision({...previous,notes:'Notatka'},previous),null);
+  assert.equal(c.deviceLoanSaleDecision({...sale,notes:'Edycja uwag'},sale),null);
+  assert.match(c.deviceLoanSaleDecision(sale,previous).message,/tylko dla osoby/);
+  assert.match(c.deviceLoanSaleDecision({...previous,salesInvoice:'FS 01/2026'},previous).message,/tylko dla osoby/);
+  assert.match(c.deviceLoanSaleDecision({...previous,pickupDate:'2026-11-23',customerName:'Inna Osoba'},previous).message,/tylko dla osoby/);
+  assert.equal(c.deviceLoanSaleDecision({...sale,customerName:' ŁUCJA  ŻÓŁĆ '.normalize('NFD')},previous).loan.id,'active');
+  assert.equal(c.deviceLoanSaleDecision({...previous,serialNumber:'AB124'},previous).field,'serialNumber');
+  c.pricingLoanHistory = [entry,{...entry,id:'conflict'}];
+  assert.match(c.deviceLoanSaleDecision({...sale,customerName:'Łucja Żółć'},previous).message,/kilka aktywnych/);
+  c.pricingLoanHistory = [{...entry,returnDate:'2026-11-21'}];
+  assert.equal(c.deviceLoanSaleDecision(sale,previous),null);
+  assert.match(extract('createRow'), /if \(activeLoans\.length\) row\.classList\.add\("device-loan-row"\)/);
+});

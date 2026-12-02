@@ -39,6 +39,8 @@ Przed użyciem wykonaj kolejno `supabase-work-time.sql` oraz `supabase-work-time
 
 Supabase jest zalecanym trybem dla kilku użytkowników pracujących z różnych miejsc. Komputer główny nie musi być wtedy włączony. Każdy użytkownik loguje się własnym adresem e-mail i hasłem, a zmiany są synchronizowane automatycznie.
 
+Ochronę przed sprzedażą wypożyczonego aparatu osobie innej niż wypożyczający włącz raz w SQL Editor plikiem `supabase-device-loan-sale-guard.sql`, po wdrożeniu wspólnej bazy. To oddzielna aktualizacja: samo wydanie aplikacji daje walidację w formularzu, ale dopiero SQL egzekwuje regułę przy równoczesnej pracy kilku stanowisk oraz przy imporcie. Plik nie modyfikuje zapisanych rekordów.
+
 ### Konfiguracja
 
 Aktualizacja `20260908-267`: obowiązuje instrukcja `WDROZENIE-AUDYTU.md`.

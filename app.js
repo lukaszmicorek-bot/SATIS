@@ -12711,6 +12711,46 @@ function activePricingLoansBySerial(entries = pricingLoanHistory) {
   return index;
 }
 
+function deviceLoanSaleDecision(record, previous, loansBySerial = activePricingLoansBySerial()) {
+  const serial = serialDuplicateKey(record.serialNumber);
+  const previousSerial = serialDuplicateKey(previous?.serialNumber);
+  if (previousSerial && previousSerial !== serial && loansBySerial.get(previousSerial)?.length) {
+    return { field: "serialNumber", message: "Nie można zmienić numeru seryjnego wypożyczonego aparatu. Najpierw zapisz zwrot w umowie." };
+  }
+  const loans = loansBySerial.get(serial) || [];
+  if (!loans.length) return null;
+  const saleFields = data => [
+    normalizeDeviceType(data?.type),
+    normalizeSalesInvoice(data?.salesInvoice),
+    String(data?.pickupDate || "").trim(),
+    customerNameLookupKey(data?.customerName).normalize("NFC")
+  ];
+  const proposedSale = saleFields(record);
+  const [type, invoice, pickup, buyer] = proposedSale;
+  if (type !== "SPRZEDANY" && !invoice && !pickup) return null;
+  if (previous && previousSerial === serial && saleFields(previous).every((value, i) => value === proposedSale[i])) return null;
+  if (loans.length !== 1) {
+    return { message: "Ten aparat ma kilka aktywnych umów. Wyjaśnij je przed zapisaniem sprzedaży." };
+  }
+  const loan = loans[0];
+  if (!isFullPersonName(record.customerName) || buyer !== customerNameLookupKey(loan.customer).normalize("NFC")) {
+    return { field: "customerName", message: "Sprzedaż i fakturę można zapisać tylko dla osoby z aktywnej umowy. Dla innego klienta najpierw zakończ wypożyczenie." };
+  }
+  return { loan };
+}
+
+function renderDeviceLoanSaleNotice() {
+  const notice = document.getElementById("deviceLoanSaleNotice");
+  if (!notice) return;
+  const serial = serialDuplicateKey(document.getElementById("serialNumber")?.value);
+  const original = records.find(record => record.id === document.getElementById("recordId")?.value);
+  const loans = activePricingLoansBySerial();
+  const active = loans.get(serialDuplicateKey(original?.serialNumber)) || loans.get(serial) || [];
+  notice.hidden = !active.length;
+  notice.textContent = active.length > 1 ? "Kilka aktywnych umów. Sprawdź je przed zapisaniem sprzedaży."
+    : active.length ? `Wypożyczony · ${active[0].customer || "brak danych klienta"}${active[0].number ? ` · umowa ${active[0].number}` : ""}. Sprzedaż i faktura tylko dla tej osoby.` : "";
+}
+
 function filterActivePricingLoansByLocation(entries, location) {
   return location ? entries.filter(entry => pricingHistoryEntryLocation(entry, "loan") === location) : entries;
 }
@@ -19798,6 +19838,7 @@ function createLoanedDeviceTypeCell(record, loans) {
 
 function createRow(record, activeLoans = []) {
   const row = document.createElement("tr");
+  if (activeLoans.length) row.classList.add("device-loan-row");
   const duplicateMatches = duplicateSerialMatches(record, "devices");
   const serviceMatches = serviceSerialMatches(record, "devices");
   if (duplicateMatches.length) {
@@ -26754,6 +26795,7 @@ function openDialog(record = null) {
   syncDeviceEzwmForType();
   updateDocumentLocationAccent(document.querySelector("#location"));
   syncDeviceDialogHeaderMeta();
+  renderDeviceLoanSaleNotice();
   renderDeviceModelQuickSuggestions(document.querySelector("#deviceName")?.value || "");
   updateDateInputsTodayState(recordForm);
   renderQualityHints("devices");
@@ -28391,8 +28433,16 @@ async function saveFormRecord(event) {
   const privatePaymentValue = privatePaymentFormValue();
   let savedRecord;
   if (!validateDeviceDateOrder({ receivedDate: data.receivedDate, pickupDate: data.pickupDate }, { focus: true })) return;
+  const previous = records.find(record => record.id === id);
+  const sale = deviceLoanSaleDecision(data, previous);
+  if (sale?.message) {
+    alert(sale.message);
+    if (sale.field) document.getElementById(sale.field)?.focus();
+    return;
+  }
   if (!confirmSerialNumberSave(data.serialNumber, "devices", id)) return;
-  const previousDeviceRecord = id ? auditSnapshot(records.find((record) => record.id === id)) : null;
+  if (sale?.loan && !confirm(`Potwierdź, że nabywca to wypożyczający z umowy ${sale.loan.number || "bez numeru"}: ${sale.loan.customer}. Zapisać sprzedaż?`)) return;
+  const previousDeviceRecord = previous ? auditSnapshot(previous) : null;
   const previousRecords = records;
   const previousPrivatePayments = { ...privatePayments };
   let privatePaymentUpdates = [];
@@ -31065,6 +31115,7 @@ deviceModelInput.addEventListener("input", syncDeviceModelCapitalization);
 deviceModelInput.addEventListener("change", syncDeviceModelCapitalization);
 document.querySelector("#customerName").addEventListener("input", syncDeviceTypeFromFields);
 document.querySelector("#salesInvoice").addEventListener("input", syncSalesInvoiceUppercase);
+document.querySelector("#serialNumber").addEventListener("change", renderDeviceLoanSaleNotice);
 deviceModelInput.addEventListener("input", debouncedDeviceModelSuggestions);
 deviceModelInput.addEventListener("input", syncDeviceEzwmForType);
 deviceModelInput.addEventListener("change", syncDeviceEzwmForType);

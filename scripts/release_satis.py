@@ -33,6 +33,7 @@ MIGRATIONS = [
     "supabase-audit-vacation.sql",
 ]
 EXTRA_PUBLIC_FILES = {
+    "supabase-device-loan-sale-guard.sql", "tests/device-loan-sale.sqltest.cjs",
     "supabase-pcpr-gabinet-delete.sql",
     "supabase-clients-loan-filters.sql", "tests/clients-loan-filters.sqltest.cjs",
     "tests/loan-follow-up.test.cjs",
