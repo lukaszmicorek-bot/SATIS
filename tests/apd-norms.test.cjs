@@ -182,9 +182,37 @@ test('The adult reference has no child thresholds or automatic pediatric conclus
   const results = [{code: 'TRW', value: '420', norm: '≤ 400', unit: 'ms'}];
   assert.equal(context.evaluate('TRW', '420', ''), '');
   assert.equal(context.evaluate('TRW', '420', '≤ 400'), 'bad', 'verified thresholds can still be entered manually');
-  assert.equal(context.capdSuggestedConclusionText(18, 'features', results, true), '');
+  const adult = context.capdSuggestedConclusionText(18, 'features', results, true);
+  assert.match(adult, /Opis wyników – osoba dorosła/);
+  assert.match(adult, /TRW: 420 ms; wpisana norma: ≤ 400 ms \(poza wpisaną normą\)/);
+  assert.doesNotMatch(adult, /dzieck|szkol|MTR|cechy centralnych/i);
   assert.notEqual(context.capdSuggestedConclusionText(17, 'features', results), '');
   assert.match(html, /<option value="18">Dorośli \(18\+\)<\/option>/);
+});
+
+test('Adult description reports only recorded tests and leaves missing norms unassessed', () => {
+  const propose = results => context.capdSuggestedConclusionText(42, '', results);
+  assert.equal(propose([{code: 'TRS', value: ' ', norm: '≤ 400'}]), '');
+  const report = propose([
+    {code: 'TRW', value: '420', norm: '', unit: 'ms'},
+    {code: 'TRS', value: '400', norm: '≤ 400', unit: 'ms'},
+    {code: 'ASPN-S', value: '-3', norm: '≤ -2', unit: 'dB SNR'},
+    {code: 'GDT', value: '', norm: '≤ 8', unit: 'ms'}
+  ]);
+  assert.match(report, /TRW: 420 ms \(bez porównania z normą\)/);
+  assert.match(report, /TRS: .*na granicy wpisanej normy/);
+  assert.match(report, /ASPN-S: .*w granicach wpisanej normy/);
+  assert.doesNotMatch(report, /GDT:/);
+  assert.match(report, /nie przesądza o rozpoznaniu APD/);
+});
+
+test('Adult DDT lists the two ears independently, including any result without comparison', () => {
+  const report = context.capdSuggestedConclusionText(42, '', [
+    {code: 'DDT', value: 'P: 85; L: 79', norm: 'P ≥ 85; L ≥ 80', unit: '%'}
+  ]);
+  assert.match(report, /P: na granicy wpisanej normy; L: poza wpisaną normą/);
+  assert.equal(context.capdEvaluationForAge(42, 'DDT', 'L: 90', 'P ≥ 85; L ≥ 80'), '');
+  assert.equal(context.capdEvaluationForAge(42, 'TRW', '400', '300–500'), '');
 });
 
 test('Switching from 17 to 18 clears prior norms, but keeps manual norms within the adult group', () => {

@@ -22419,8 +22419,74 @@ function capdNormalConclusionText(results) {
     "• W środowisku szkolnym warto zadbać o miejsce umożliwiające dziecku dobry odbiór wypowiedzi nauczyciela, szczególnie podczas zajęć wymagających dłuższego skupienia."].join("\n\n");
 }
 
+const CAPD_ADULT_DESCRIPTION_HEADING = "Opis wyników – osoba dorosła";
+const CAPD_ADULT_RESULT_MEANINGS = {
+  TRW: "Czas reakcji na bodziec wzrokowy był dłuższy niż wskazana granica.",
+  TRS: "Czas reakcji na bodziec dźwiękowy był dłuższy niż wskazana granica.",
+  "ASPN-S": "Rozpoznawanie słów w warunkach testu wymagało korzystniejszego stosunku mowy do szumu.",
+  "ASPN-Z": "Rozumienie zdań w warunkach testu wymagało korzystniejszego stosunku mowy do szumu.",
+  DDT: "Wynik w zadaniu rozpoznawania konkurujących informacji podawanych jednocześnie do obu uszu był niższy od wskazanej granicy dla oznaczonego ucha.",
+  FPT: "Wynik rozpoznawania kolejności dźwięków o różnej wysokości był niższy od wskazanej granicy.",
+  GDT: "Do wykrycia przerwy w szumie potrzebna była dłuższa przerwa, niż wskazuje wpisany próg.",
+  DLF: "Do rozróżnienia wysokości dźwięków potrzebna była większa różnica, niż wskazuje wpisany próg."
+};
+
+function capdAdultDdtAssessments(resultValue, normValue) {
+  const result = capdSideValues(resultValue);
+  const norm = capdSideValues(normValue);
+  return [["right", "P"], ["left", "L"]].map(([side, label]) => ({
+    label,
+    evaluation: result[side] === null || norm[side] === null || normalize(normValue).includes("jakosciow")
+      ? "" : capdResultEvaluation("FPT", result[side].toString(), norm[side].toString())
+  }));
+}
+
+function capdEvaluationForAge(age, code, resultValue, normValue) {
+  if (age >= 18) {
+    if (code === "DDT") {
+      const evaluations = capdAdultDdtAssessments(resultValue, normValue).map(item => item.evaluation);
+      if (evaluations.includes("bad")) return "bad";
+      if (evaluations.includes("borderline")) return "borderline";
+      return evaluations.every(value => value === "good") ? "good" : "";
+    }
+    if (!CAPD_ADULT_RESULT_MEANINGS[code] ||
+        capdNumberValues(resultValue).length !== 1 || capdNumberValues(normValue).length !== 1) return "";
+  }
+  return capdResultEvaluation(code, resultValue, normValue);
+}
+
+function capdAdultDescriptionText(results) {
+  const recorded = results.filter(result => String(result.value || "").trim());
+  if (!recorded.length) return "";
+  const labels = {
+    good: "w granicach wpisanej normy",
+    borderline: "na granicy wpisanej normy",
+    bad: "poza wpisaną normą",
+    "": "bez porównania z normą"
+  };
+  const findings = recorded.map(({ code, value, norm, unit }) => {
+    const evaluation = capdEvaluationForAge(18, code, value, norm);
+    const describeValue = (text) => [text, unit].filter(Boolean).join(" ");
+    const assessment = code === "DDT"
+      ? capdAdultDdtAssessments(value, norm).map(side => `${side.label}: ${labels[side.evaluation]}`).join("; ")
+      : labels[evaluation];
+    const reference = norm ? `; wpisana norma: ${describeValue(norm)}` : "";
+    const meaning = evaluation === "bad" ? ` ${CAPD_ADULT_RESULT_MEANINGS[code] || ""}` : "";
+    return `• ${code}: ${describeValue(value)}${reference} (${assessment}).${meaning}`;
+  });
+  const interpretation = "Wyniki należy interpretować łącznie z wywiadem, oceną słuchu obwodowego i trudnościami zgłaszanymi na co dzień. Jeśli wyników nie porównano z odpowiednimi normami dla danej metody i wieku, należy pozostawić je bez oceny. Opis wyników nie przesądza o rozpoznaniu APD ani o przyczynie trudności.";
+  const recommendations = [
+    "Jeśli hałas utrudnia rozmowę, warto ograniczyć dźwięki w tle, rozmawiać twarzą w twarz i poprosić, by mówiła jedna osoba naraz.",
+    "Jeśli trudno śledzić dłuższe wypowiedzi, warto poprosić o krótkie komunikaty i pisemne potwierdzenie najważniejszych ustaleń.",
+    "Jeśli trudności utrzymują się w domu lub w pracy, warto omówić je z audiologiem. Trening słuchowy lub próbę mikrofonu zdalnego można rozważyć po indywidualnej ocenie potrzeb."
+  ];
+  return [CAPD_ADULT_DESCRIPTION_HEADING, findings.join("\n"), interpretation, "Zalecenia do rozważenia",
+    recommendations.map(text => `• ${text}`).join("\n")].join("\n\n");
+}
+
 function capdSuggestedConclusionText(age, conclusionType, results, includeMtr = false) {
-  if (age === null || age >= 18) return "";
+  if (age === null) return "";
+  if (age >= 18) return capdAdultDescriptionText(results);
   const text = capdAbnormalConclusionText(age, conclusionType, results) || capdNormalConclusionText(results);
   if (!text || !includeMtr) return text;
   return `${text}\n\nDodatkowa opcja – przed rozpoczęciem treningu słuchowego\n\nPrzed rozpoczęciem właściwego treningu słuchowego można rozważyć wdrożenie programu Neuroflow – Muzyczny Trening Ruchowy (MTR). Jest to forma aktywności łącząca muzykę, ruch i ćwiczenia koordynacyjne, wspierająca regulację napięcia, koncentrację, koordynację ruchową oraz wyciszenie organizmu. Program może być szczególnie pomocny u dzieci, które wykazują nadwrażliwość słuchową, podwyższone napięcie emocjonalne, łatwo się stresują, mają trudności z wyciszeniem i regulacją emocji lub potrzebują dodatkowego wsparcia w zakresie koncentracji i organizacji ruchu.\n\nMTR może stanowić przygotowanie i uzupełnienie dalszych oddziaływań terapeutycznych, szczególnie w przypadku dzieci wymagających wsparcia w zakresie regulacji napięcia i gotowości do pracy z bodźcami słuchowymi.`;
@@ -22460,7 +22526,7 @@ function updateCapdTestEvaluation(item) {
   const code = item?.dataset?.capdCode || "";
   const resultInput = item?.querySelector(".capd-result-control input");
   const normInput = item?.querySelector("[data-capd-norm-input]");
-  const evaluation = capdResultEvaluation(code, resultInput?.value, normInput?.value);
+  const evaluation = capdEvaluationForAge(capdAgeValue(), code, resultInput?.value, normInput?.value);
   const resultControl = item?.querySelector(".capd-result-control");
   const badge = item?.querySelector(".capd-evaluation-badge");
   if (resultControl) resultControl.dataset.evaluation = evaluation;
@@ -22579,6 +22645,8 @@ function updateCapdScope() {
   const testItems = testsPanel?.querySelectorAll("[data-capd-min-age]") || [];
   const ageText = String(capdAgeInput?.value || "").trim();
   const age = ageText === "" ? null : Number(ageText);
+  testsPanel?.querySelectorAll(".capd-test-details, .capd-practical-summary")
+    .forEach((item) => { item.hidden = age >= 18; });
   const normAgeKey = age >= 18 ? "adult" : String(capdNormSourceAge(age) || "");
   const normAgeChanged = capdForm?.dataset.normAge !== normAgeKey;
   if (capdForm) capdForm.dataset.normAge = normAgeKey;
@@ -22865,11 +22933,18 @@ function capdCurrentResults() {
 function renderCapdAbnormalPanel(results) {
   if (!capdAbnormalPanel) return;
   const age = capdAgeValue();
-  const abnormal = age === null ? [] : capdAbnormalResults(results);
+  const adult = age >= 18;
+  const abnormal = age === null || adult ? [] : capdAbnormalResults(results);
   const text = capdSuggestedConclusionText(age, capdConclusionType?.value || "", results, capdIncludeMtr?.checked);
   capdAbnormalPanel.hidden = !text;
   if (capdConclusionType) capdConclusionType.closest("label").hidden = abnormal.length === 0;
+  if (capdIncludeMtr) capdIncludeMtr.closest("label").hidden = adult;
   if (!text) return;
+  if (adult) {
+    if (capdAbnormalSummary) capdAbnormalSummary.textContent = "Osoba dorosła · opis na podstawie wpisanych wyników";
+    if (capdAbnormalPreview) capdAbnormalPreview.textContent = text;
+    return;
+  }
   const riskOption = capdConclusionType?.querySelector('[value="risk"]');
   const featuresOption = capdConclusionType?.querySelector('[value="features"]');
   if (riskOption) riskOption.disabled = age >= 6;
@@ -22887,7 +22962,8 @@ function insertCapdAbnormalConclusion() {
   if (!capdDescriptionInput) return;
   const text = capdSuggestedConclusionText(capdAgeValue(), capdConclusionType?.value || "", capdCurrentResults(), capdIncludeMtr?.checked);
   if (!text) return;
-  if ((capdDescriptionInput.textContent?.includes("Wyniki poza normą:") || capdDescriptionInput.textContent?.includes("Wyniki na granicy normy:") || capdDescriptionInput.textContent?.includes("Uzyskane wyniki mieszczą się w normach wiekowych")) && !confirm("W opisie jest już propozycja wniosków. Dodać kolejną?")) return;
+  if ([CAPD_ADULT_DESCRIPTION_HEADING, "Wyniki poza normą:", "Wyniki na granicy normy:", "Uzyskane wyniki mieszczą się w normach wiekowych"]
+    .some(heading => capdDescriptionInput.textContent?.includes(heading)) && !confirm("W opisie jest już propozycja wniosków. Dodać kolejną?")) return;
   capdDescriptionInput.insertAdjacentHTML("beforeend", capdPlainTextToHtml(text));
   renderCapdReport();
   capdDescriptionInput.focus({ preventScroll: true });
@@ -23146,7 +23222,7 @@ function renderCapdReport() {
     row.append(testCell, purposeCell);
     const resultValue = item.querySelector(".capd-result-control input")?.value || "";
     const normValue = item.querySelector("[data-capd-norm-input]")?.value || "";
-    const evaluation = capdResultEvaluation(item.dataset.capdCode || "", resultValue, normValue);
+    const evaluation = capdEvaluationForAge(age, item.dataset.capdCode || "", resultValue, normValue);
     appendCapdReportNormCell(row, normValue, item.dataset.capdUnit || "", item.dataset.capdCode || "");
     appendCapdReportResultCell(row, resultValue, item.dataset.capdUnit || "", evaluation);
     return row;

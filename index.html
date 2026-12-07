@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261202-2">
+  <link rel="stylesheet" href="styles.css?v=20261207-1">
   </head>
   <body>
     <main class="app-shell">
@@ -2545,7 +2545,7 @@
                 <section class="capd-test-item" data-capd-min-age="0" data-capd-code="TRW" data-capd-name="Test reakcji wzrokowej" data-capd-unit="ms">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>TRW</strong><span>Test reakcji wzrokowej</span></div>
-                    <p>Sprawdza szybkość zauważenia bodźca wzrokowego, tempo pracy i koncentrację.</p>
+                    <p>Mierzy czas reakcji na bodziec wzrokowy.</p>
                     <label class="capd-result-field">
                       <span>Wynik TRW</span>
                       <span class="capd-result-control"><input id="capdTrwResult" name="capd_trw" type="text" inputmode="decimal" placeholder="Wpisz wynik" autocomplete="off"><span>ms</span></span>
@@ -2561,11 +2561,11 @@
                 <section class="capd-test-item" data-capd-min-age="0" data-capd-code="TRS" data-capd-name="Test reakcji słuchowej" data-capd-unit="ms">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>TRS</strong><span>Test reakcji słuchowej</span></div>
-                    <p>Sprawdza, jak szybko dziecko reaguje na prosty dźwięk.</p>
+                    <p>Mierzy czas reakcji na prosty bodziec dźwiękowy.</p>
                     <label class="capd-result-field">
                       <span>Wynik TRS</span>
                       <span class="capd-result-control"><input id="capdTrsResult" name="capd_trs" type="text" inputmode="decimal" placeholder="np. 458" autocomplete="off"><span>ms</span></span>
-                      <small>Norma: do 550 ms.</small>
+                      <small>W razie potrzeby wpisz próg z raportu dla badanej osoby.</small>
                     </label>
                   </div>
                   <details class="capd-test-details">
@@ -2607,7 +2607,7 @@
                 <section class="capd-test-item" data-capd-min-age="6" data-capd-code="DDT" data-capd-name="Test rozdzielnousznego słyszenia" data-capd-unit="%">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>DDT</strong><span>Test rozdzielnousznego słyszenia</span></div>
-                    <p>Ocenia podzielność uwagi słuchowej, dominację półkulową dla rozumienia mowy oraz pamięć słuchową.</p>
+                    <p>Sprawdza rozpoznawanie różnych informacji podawanych jednocześnie do obu uszu.</p>
                     <label class="capd-result-field">
                       <span>Wynik DDT</span>
                       <span class="capd-result-control"><input id="capdDdtResult" name="capd_ddt" type="text" placeholder="np. P: 85, L: 80" autocomplete="off"><span>%</span></span>
@@ -2622,7 +2622,7 @@
                 <section class="capd-test-item" data-capd-min-age="6" data-capd-code="FPT" data-capd-name="Test sekwencji częstotliwości" data-capd-unit="%">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>FPT</strong><span>Test sekwencji częstotliwości</span></div>
-                    <p>Ocenia rozróżnianie wysokości dźwięków, słuch fonemowy i krótkotrwałą pamięć słuchową.</p>
+                    <p>Sprawdza rozpoznawanie kolejności dźwięków o różnej wysokości.</p>
                     <label class="capd-result-field">
                       <span>Wynik FPT</span>
                       <span class="capd-result-control"><input id="capdFptResult" name="capd_fpt" type="text" inputmode="decimal" placeholder="Wpisz wynik" autocomplete="off"><span>%</span></span>
@@ -2637,7 +2637,7 @@
                 <section class="capd-test-item" data-capd-min-age="8" data-capd-code="GDT" data-capd-name="Wykrywanie przerw w szumie" data-capd-unit="ms">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>GDT</strong><span>Wykrywanie przerw w szumie</span></div>
-                    <p>Sprawdza, jak krótką przerwę pomiędzy dźwiękami dziecko potrafi zauważyć.</p>
+                    <p>Mierzy najkrótszą przerwę wykrywaną w szumie.</p>
                     <label class="capd-result-field">
                       <span>Wynik GDT</span>
                       <span class="capd-result-control"><input id="capdGdtResult" name="capd_gdt" type="text" inputmode="decimal" placeholder="np. 5" autocomplete="off"><span>ms</span></span>
@@ -2652,7 +2652,7 @@
                 <section class="capd-test-item" data-capd-min-age="8" data-capd-code="DLF" data-capd-name="Różnicowanie wysokości dźwięków" data-capd-unit="Hz">
                   <div class="capd-test-main">
                     <div class="capd-test-title"><strong>DLF</strong><span>Różnicowanie wysokości dźwięków</span></div>
-                    <p>Sprawdza, jak małą różnicę w wysokości dwóch dźwięków dziecko potrafi usłyszeć.</p>
+                    <p>Mierzy najmniejszą rozróżnianą różnicę wysokości dwóch dźwięków.</p>
                     <label class="capd-result-field">
                       <span>Wynik DLF</span>
                       <span class="capd-result-control"><input id="capdDlfResult" name="capd_dlf" type="text" inputmode="decimal" placeholder="Wpisz wynik" autocomplete="off"><span>Hz</span></span>
@@ -2681,7 +2681,7 @@
                 <p><strong>Ważne:</strong> nieprawidłowy wynik jednego testu nie oznacza konkretnego rozpoznania. Wyniki należy oceniać łącznie, biorąc pod uwagę wiek dziecka, jego funkcjonowanie, wywiad oraz pozostałe badania słuchu.</p>
               </section>
             </section>
-            <section id="capdAbnormalPanel" class="capd-abnormal-panel private-form-wide" hidden aria-label="Propozycja wniosków przy wynikach poza normą">
+            <section id="capdAbnormalPanel" class="capd-abnormal-panel private-form-wide" hidden aria-label="Propozycja opisu i zaleceń">
               <div class="capd-abnormal-head">
                 <div>
                   <strong>Propozycja opisu i zaleceń</strong>
@@ -3735,26 +3735,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261202-2"></script>
-    <script src="data-layer.js?v=20261202-2"></script>
-    <script src="sync-layer.js?v=20261202-2"></script>
-    <script src="traffic-meter.js?v=20261202-2"></script>
-    <script src="repair-returns.js?v=20261202-2"></script>
-    <script src="offline-vault.js?v=20261202-2"></script>
-    <script src="offline-forms.js?v=20261202-2"></script>
-    <script src="stock-audit.js?v=20261202-2"></script>
-    <script src="complaint-shipping.js?v=20261202-2"></script>
-    <script src="vacation-attendance.js?v=20261202-2"></script>
-    <script src="tasks.js?v=20261202-2"></script>
-    <script src="client-journey.js?v=20261202-2"></script>
-    <script src="statistics.js?v=20261202-2"></script>
-    <script src="clients.js?v=20261202-2"></script>
-    <script src="tinnitus-forms.js?v=20261202-2"></script>
-    <script src="care-form.js?v=20261202-2"></script>
-    <script src="accessory-catalog.js?v=20261202-2"></script>
-    <script src="repair-catalog.js?v=20261202-2"></script>
-    <script src="wsa-repair-groups.js?v=20261202-2"></script>
-    <script src="mail-merge.js?v=20261202-2"></script>
-  <script src="app.js?v=20261202-2"></script>
+    <script src="supabase-config.js?v=20261207-1"></script>
+    <script src="data-layer.js?v=20261207-1"></script>
+    <script src="sync-layer.js?v=20261207-1"></script>
+    <script src="traffic-meter.js?v=20261207-1"></script>
+    <script src="repair-returns.js?v=20261207-1"></script>
+    <script src="offline-vault.js?v=20261207-1"></script>
+    <script src="offline-forms.js?v=20261207-1"></script>
+    <script src="stock-audit.js?v=20261207-1"></script>
+    <script src="complaint-shipping.js?v=20261207-1"></script>
+    <script src="vacation-attendance.js?v=20261207-1"></script>
+    <script src="tasks.js?v=20261207-1"></script>
+    <script src="client-journey.js?v=20261207-1"></script>
+    <script src="statistics.js?v=20261207-1"></script>
+    <script src="clients.js?v=20261207-1"></script>
+    <script src="tinnitus-forms.js?v=20261207-1"></script>
+    <script src="care-form.js?v=20261207-1"></script>
+    <script src="accessory-catalog.js?v=20261207-1"></script>
+    <script src="repair-catalog.js?v=20261207-1"></script>
+    <script src="wsa-repair-groups.js?v=20261207-1"></script>
+    <script src="mail-merge.js?v=20261207-1"></script>
+  <script src="app.js?v=20261207-1"></script>
   </body>
 </html>
