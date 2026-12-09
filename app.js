@@ -11550,13 +11550,14 @@ function pricingLoanHistoryEntryHasContent(entry) {
 
 function normalizeLoanFollowUp(value) {
   return {
-    purchaseDecision: ["DECIDED", "DECLINED"].includes(value?.purchaseDecision) ? value.purchaseDecision : "",
-    nfzStatus: ["WAITING", "READY"].includes(value?.nfzStatus) ? value.nfzStatus : ""
+    purchaseDecision: ["DECIDED", "DECLINED", "RETESTING"].includes(value?.purchaseDecision) ? value.purchaseDecision : "",
+    nfzStatus: ["WAITING", "READY"].includes(value?.nfzStatus) ? value.nfzStatus : "",
+    notes: typeof value?.notes === "string" ? value.notes.trim().slice(0, 1000) : ""
   };
 }
 
 function readLoanFollowUp() {
-  const result = {};
+  const result = { notes: document.getElementById("loanReturnNotesInput")?.value };
   for (const group of ["purchaseDecision", "nfzStatus"]) {
     const checked = document.querySelectorAll(`#loanFollowUpFields input[data-loan-follow-up="${group}"]:checked`);
     result[group] = checked.length === 1 ? checked[0].value : "";
@@ -11569,20 +11570,38 @@ function restoreLoanFollowUp(value) {
   document.querySelectorAll("#loanFollowUpFields input[data-loan-follow-up]").forEach(input => {
     input.checked = followUp[input.dataset.loanFollowUp] === input.value;
   });
+  const notes = document.getElementById("loanReturnNotesInput");
+  if (notes) notes.value = followUp.notes;
 }
 
 function handleLoanFollowUpChange(event) {
   const input = event.target;
-  if (!input.matches("input[data-loan-follow-up]") || !input.checked) return;
-  document.querySelectorAll("#loanFollowUpFields input[data-loan-follow-up]").forEach(other => {
-    if (other !== input && other.dataset.loanFollowUp === input.dataset.loanFollowUp) other.checked = false;
-  });
+  if (!input.matches("input[data-loan-follow-up]")) return;
+  if (input.checked) {
+    document.querySelectorAll("#loanFollowUpFields input[data-loan-follow-up]").forEach(other => {
+      if (other !== input && other.dataset.loanFollowUp === input.dataset.loanFollowUp) other.checked = false;
+    });
+  }
+  updateLoanReturnDecisionValidity();
+}
+
+function updateLoanReturnDecisionValidity() {
+  const missing = Boolean(loanInputValue(loanReturnDateInput) && !readLoanFollowUp().purchaseDecision);
+  const invalid = missing && pricingLoanValidationRequested;
+  const group = document.getElementById("loanPurchaseDecisionGroup");
+  if (group) {
+    if (invalid) group.setAttribute("aria-invalid", "true");
+    else group.removeAttribute("aria-invalid");
+  }
+  const hint = document.getElementById("loanReturnDecisionHint");
+  if (hint) hint.hidden = !missing;
+  return !missing;
 }
 
 function loanFollowUpSummary(value) {
   const followUp = normalizeLoanFollowUp(value);
   return [
-    { DECIDED: "Klient zdecydowany na zakup", DECLINED: "Klient rezygnuje" }[followUp.purchaseDecision],
+    { DECIDED: "Klient zdecydowany na zakup", DECLINED: "Klient rezygnuje", RETESTING: "Testuje kolejny aparat" }[followUp.purchaseDecision],
     { WAITING: "Oczekuje na wniosek NFZ", READY: "Ma wniosek NFZ" }[followUp.nfzStatus]
   ].filter(Boolean).join(" · ");
 }
@@ -13201,6 +13220,7 @@ function appendPricingHistoryPreviewField(container, label, value) {
   content.textContent = value || "-";
   field.append(heading, content);
   container.append(field);
+  return field;
 }
 
 function showPricingHistoryPreview(kind, entry) {
@@ -13232,6 +13252,8 @@ function showPricingHistoryPreview(kind, entry) {
     appendPricingHistoryPreviewField(summary, "Data zwrotu", formatDate(saved.returnDate));
     const followUp = loanFollowUpSummary(saved.followUp);
     if (followUp) appendPricingHistoryPreviewField(summary, `${loanReturnLabel([saved.rightDevice, saved.leftDevice].filter(hasLoanDeviceData).length)} · wewnętrzne`, followUp);
+    if (saved.followUp.notes) appendPricingHistoryPreviewField(summary, "Uwagi przy zwrocie · wewnętrzne", saved.followUp.notes)
+      .classList.add("pricing-history-preview-notes");
     if (saved.depositEnabled) appendPricingHistoryPreviewField(summary, "Zwrot kaucji", formatDate(saved.depositReturnDate));
     [saved.rightDevice, saved.leftDevice].filter(hasLoanDeviceData).forEach((device) => {
       const row = document.createElement("p");
@@ -15230,6 +15252,7 @@ function renderPricingLoanEquipment(devices) {
 }
 
 function updatePricingLoanRequiredHighlights() {
+  updateLoanReturnDecisionValidity();
   const missingInputs = [];
   const setMissing = (input, missing) => {
     if (!input) return;
@@ -15294,6 +15317,12 @@ function validatePricingLoanForAction({ checkNumber = true } = {}) {
   if (!validateDocumentPhoneForAction("loan")) return false;
   syncLoanPostalCode();
   pricingLoanValidationRequested = true;
+  if (!updateLoanReturnDecisionValidity()) {
+    const hint = document.getElementById("loanReturnDecisionHint");
+    alert(hint?.textContent || "Wybierz decyzję klienta przy zwrocie.");
+    document.getElementById("loanPurchaseDecidedInput")?.focus();
+    return false;
+  }
   const missingInputs = updatePricingLoanRequiredHighlights();
   missingInputs[0]?.focus();
   if (missingInputs.length) {
@@ -32222,7 +32251,8 @@ function clientsCurrentSources() {
     phone: entry.phone, address: entry.address, date: isoDateForSave(entry.date), location: currentDateLocationKey(entry.city) || currentDateLocationKey(entry.workstation),
     kind: "Umowa wypożyczenia", model: [entry.rightDevice?.model, entry.leftDevice?.model, entry.charger].filter(Boolean).join(" · "),
     serial: [entry.rightDevice?.serial, entry.leftDevice?.serial, entry.chargerSerial].filter(Boolean).join(" · "), number: entry.number,
-    status: entry.returnDate ? "Zakończona" : "Aktywna", workflow: { returnDate: entry.returnDate, periodFrom: isoDateForSave(entry.periodFrom), periodTo: entry.periodTo, followUp: entry.followUp,
+    status: entry.returnDate ? "Zakończona" : "Aktywna", workflow: { returnDate: entry.returnDate, periodFrom: isoDateForSave(entry.periodFrom), periodTo: entry.periodTo,
+      followUp: { purchaseDecision: entry.followUp?.purchaseDecision || "", nfzStatus: entry.followUp?.nfzStatus || "" },
       outstandingDemo: demoRecords.some(record => customerNameLookupKey(record.currentUser) === customerNameLookupKey(entry.customer)
         && [entry.rightDevice?.serial,entry.leftDevice?.serial,entry.chargerSerial].some(serial => serial && serialDuplicateKey(serial) === serialDuplicateKey(record.serialNumber))
         && !record.returnDate && record.loanDate === (entry.periodFrom || entry.date)) },

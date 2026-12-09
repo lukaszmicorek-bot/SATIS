@@ -349,6 +349,9 @@
             p_filter: clientWorkFilter, p_decision: clientDecisionFilter, p_nfz: clientNfzFilter});
         } catch (error) {
           if (sequence === listSequence) { profiles=[];total=0;renderList(); }
+          if (clientDecisionFilter === "RETESTING" && error.code === "22023") {
+            throw new Error("Filtr „Testuje kolejny aparat” wymaga aktualizacji supabase-clients-loan-filters.sql w SQL Editor.");
+          }
           throw error;
         }
       } else if (sourceNames.length || clientWorkFilter) {
@@ -1203,7 +1206,7 @@
       }filterHost.append(filters);
       const followUp=node("div","","clients-follow-up-filters");
       for(const [key,label,options]of [
-        ["decision","Decyzja klienta",[["","Wszystkie"],["DECIDED","Zdecydowany na zakup"],["DECLINED","Rezygnuje"],["NONE","Brak informacji"]]],
+        ["decision","Decyzja klienta",[["","Wszystkie"],["DECIDED","Zdecydowany na zakup"],["DECLINED","Rezygnuje"],["RETESTING","Testuje kolejny aparat"],["NONE","Brak informacji"]]],
         ["nfz","Wniosek NFZ",[["","Wszystkie"],["WAITING","Oczekuje na wniosek"],["READY","Ma wniosek"],["NONE","Brak informacji"]]]
       ]){
         const field=node("div","","clients-follow-up-field"),tiles=node("div","","pcpr-tab-group");

@@ -15,7 +15,7 @@ begin
     or p_source_names is null or cardinality(p_source_names)>2000
     or exists(select 1 from unnest(p_source_names) n where n is null or length(n)>160)
     or p_filter is null or p_filter not in ('','ALL','CONTACT','NFZ','VISIT','PICKUP','OVERDUE')
-    or p_decision is null or p_decision not in ('','DECIDED','DECLINED','NONE')
+    or p_decision is null or p_decision not in ('','DECIDED','DECLINED','RETESTING','NONE')
     or p_nfz is null or p_nfz not in ('','WAITING','READY','NONE') then
     raise exception 'Invalid query' using errcode='22023';
   end if;
@@ -32,7 +32,7 @@ begin
       limit 1
     ) loan on true
     cross join lateral (
-      select case when loan.data#>>'{followUp,purchaseDecision}' in ('DECIDED','DECLINED')
+      select case when loan.data#>>'{followUp,purchaseDecision}' in ('DECIDED','DECLINED','RETESTING')
         then loan.data#>>'{followUp,purchaseDecision}' else '' end as purchase_decision,
         case when loan.data#>>'{followUp,nfzStatus}' in ('WAITING','READY')
         then loan.data#>>'{followUp,nfzStatus}' else '' end as nfz_status

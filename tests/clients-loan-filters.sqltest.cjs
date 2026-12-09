@@ -54,6 +54,14 @@ test('follow-up search: owner access, explicit links, latest contract, combined 
   assert.deepEqual(Object.keys((await search({decision:'DECIDED'})).profiles[0]).sort(),['archived','full_name','id','location','nfz_status','phone','purchase_decision','revision','updated_at']);
   for(const bad of [{decision:'BAD'},{nfz:'BAD'},{offset:-1},{offset:100001},{decision:null},{nfz:null}])await rejected(search(bad),'22023');
   await db.exec('reset role');
+  await loan('b-retest',b,'2026-11-25',{purchaseDecision:'RETESTING',nfzStatus:'WAITING',notes:'Prywatna notatka'});
+  await login();
+  result=await search({decision:'RETESTING',nfz:'WAITING'});
+  assert.deepEqual(result.profiles.map(row=>row.id),[b]);
+  assert.equal(result.profiles[0].purchase_decision,'RETESTING');
+  assert.doesNotMatch(JSON.stringify(result),/Prywatna notatka/);
+  assert.ok(!(await search({decision:'NONE'})).profiles.some(row=>row.id===b));
+  await db.exec('reset role');
   for(let i=0;i<120;i++){const id=randomUUID();await profile(id,'Osoba Testowa '+i);await loan('batch-'+i,id,'2026-11-15',{purchaseDecision:'DECIDED',nfzStatus:'READY'});}
   await login();const first=await search({decision:'DECIDED',nfz:'READY'}),second=await search({decision:'DECIDED',nfz:'READY',offset:100});
   assert.equal(first.total,121);assert.equal(second.total,121);assert.equal(first.profiles.length,100);assert.equal(second.profiles.length,21);

@@ -1,5 +1,5 @@
 {
-  "app_version": "20261207-1",
+  "app_version": "20261209-1",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -23,8 +23,8 @@
       "sha256": "43d7abcfdd9120319bb2ed163bbe39061dd008dc5eb3d722757d8ca90832a8c9"
     },
     "app.js": {
-      "bytes": 1987446,
-      "sha256": "343155308a9ce1550705c1afc32d8f51a559639b154a0b66bf5d37efba41be25"
+      "bytes": 1988950,
+      "sha256": "9efe3cd39a2b747c2de62218a52083474cc40b964e31b04de38f02a0ee67ba12"
     },
     "apple-touch-icon.png": {
       "bytes": 8918,
@@ -39,8 +39,8 @@
       "sha256": "6840e17e9acc58a2344e164484096bf36cc61ce582352aa59d67aaf917277a42"
     },
     "clients.js": {
-      "bytes": 95127,
-      "sha256": "7cf6997e187f268538d563c9a0227f27669a7e487ac24f88d70fd5c724e75c2d"
+      "bytes": 95393,
+      "sha256": "eb0b072de221d7af151ee5596e9684bdb840cd079243ea2e5aa057e664124521"
     },
     "complaint-shipping.js": {
       "bytes": 8548,
@@ -63,8 +63,8 @@
       "sha256": "7dbb634a09c9e4d7496a74b9a4fcccb483ca0d4eb056aa7c27d9d547f0e39978"
     },
     "index.html": {
-      "bytes": 479350,
-      "sha256": "3cc96c76524373a4bffd228cdd503bfc3482fa0e003aa8c36cb35f20e82eae89"
+      "bytes": 479982,
+      "sha256": "fc54fc34387f2ebf833d3975a2db4fd4abc564ae803ba6378fb98f4a1c77c378"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
@@ -180,7 +180,7 @@
     },
     "offline-sw.js": {
       "bytes": 3484,
-      "sha256": "a36e0fdcbd0b3a6139475ac8ee322de287705667df61caa6813688330350dd9b"
+      "sha256": "fa997995f06205d6cf3cb3759edc173fa86238d58cfcb1cea51adaa57fad0233"
     },
     "offline-vault.js": {
       "bytes": 5688,
@@ -227,8 +227,8 @@
       "sha256": "388a158dd96891f27fd58d3191606f0c53707673c9e9557b36d345be37027b87"
     },
     "styles.css": {
-      "bytes": 493592,
-      "sha256": "d63333808d13f9ee10d998259ae5b92ae58417322d26ce43fd222abe2e498a8e"
+      "bytes": 494183,
+      "sha256": "026174422da672d73cd8c936d73982471ad38d70c094c8e41134f1c6823afbfd"
     },
     "supabase-config.js": {
       "bytes": 227,

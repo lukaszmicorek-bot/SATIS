@@ -4457,8 +4457,14 @@ h2 {
 .loan-follow-up-groups label { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 5px 8px; border-radius: 4px; background: #f5f8f8; color: #39585e; font-size: 12px; font-weight: 550; cursor: pointer; }
 .loan-follow-up-groups label:has(input:checked) { background: #e8f3ef; color: #225e4e; }
 .loan-follow-up-groups label:has(input[value="DECLINED"]:checked) { background: #fbefef; color: #88434f; }
+.loan-follow-up-groups label:has(input[value="RETESTING"]:checked) { background: #eaf3f9; color: #255975; }
+.loan-follow-up-groups [aria-invalid="true"] > label { outline: 1px solid #d47d73; }
+#loanReturnDecisionHint { color: #913f37; font-size: 0.75rem; }
 .loan-follow-up input { width: 16px; height: 16px; min-height: 0; padding: 0; margin: 0; accent-color: #367c69; flex: 0 0 16px; }
 .loan-follow-up input[value="DECLINED"] { accent-color: #a45868; }
+.loan-follow-up input[value="RETESTING"] { accent-color: #367799; }
+.loan-follow-up .loan-return-notes { display: grid; gap: 5px; margin-top: 12px; }
+.loan-return-notes textarea { width: 100%; resize: vertical; }
 @media (max-width: 600px) { .loan-follow-up-groups { grid-template-columns: minmax(0,1fr); } }
 @media print { #loanFollowUpFields, [data-internal-only] { display: none !important; } }
 
@@ -7711,6 +7717,8 @@ h2 {
   line-height: 1.32;
   overflow-wrap: anywhere;
 }
+.pricing-history-preview-notes { grid-column: 1 / -1; }
+.pricing-history-preview-notes strong { white-space: pre-wrap; }
 
 .pricing-history-preview-items {
   padding: 11px 12px;
