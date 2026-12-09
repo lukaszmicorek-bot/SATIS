@@ -94,7 +94,7 @@ async function main() {
   for(const label of ['Cennik aparatów','Cennik napraw','Cennik akcesoriów','Gwarancja Plus'])assert.ok(html.includes(label));
   const warrantyTable=html.match(/<table class="warranty-catalog-table">([\s\S]*?)<\/table>/)[1];
   assert.deepEqual([...warrantyTable.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(match=>match[1]),
-    ['Grupa','Pozycja na fakturze','VAT','Sugerowana cena netto','Sugerowana cena brutto']);
+    ['Grupa','Pozycja na fakturze','VAT','Cena netto','Cena brutto']);
   const rows=[...warrantyTable.matchAll(/<strong>(\d+)<\/strong>[^<]+<\/td><td>8%<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td>/g)]
     .map(match=>match.slice(1));
   assert.deepEqual(rows,[
