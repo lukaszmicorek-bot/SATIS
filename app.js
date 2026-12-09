@@ -8993,6 +8993,32 @@ function switchPricingCatalog(catalog) {
   });
 }
 
+async function printWarrantyTerms() {
+  const source = document.querySelector("#pricingWarrantyCatalog .warranty-terms");
+  const title = document.getElementById("warrantyTermsTitle");
+  if (!source || !title || document.getElementById("warrantyTermsPrint")) return false;
+  const output = document.createElement("article");
+  output.id = "warrantyTermsPrint";
+  const brand = document.createElement("p");
+  brand.className = "warranty-print-brand";
+  brand.textContent = "Philips";
+  const heading = document.createElement("h1");
+  heading.textContent = title.textContent;
+  output.append(brand, heading, source.cloneNode(true));
+  const previousTitle = document.title;
+  const printTitle = "Philips Gwarancja Plus 36 - warunki gwarancji";
+  document.title = printTitle;
+  document.body.append(output);
+  document.body.classList.add("warranty-terms-print");
+  const cleanup = () => {
+    output.remove();
+    document.body.classList.remove("warranty-terms-print");
+    if (document.title === printTitle) document.title = previousTitle;
+  };
+  window.addEventListener("afterprint", cleanup, { once: true });
+  return printWithReadyFonts(cleanup);
+}
+
 function renderPricingRecords() {
   ensurePricingRecordsLoaded();
   updatePricingNfzFilterOptions();
@@ -30604,6 +30630,7 @@ document.querySelectorAll("[data-pricing-catalog]").forEach((button) => {
     next.focus();
   });
 });
+document.getElementById("printWarrantyTermsBtn")?.addEventListener("click", printWarrantyTerms);
 pricingSearchInput?.addEventListener("input", debounce(renderPricingRecords, SEARCH_DEBOUNCE_MS));
 pricingNewFilter?.addEventListener("change", renderPricingRecords);
 document.querySelector("#pricingShowAllNewBtn")?.addEventListener("click", () => {

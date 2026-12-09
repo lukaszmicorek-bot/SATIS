@@ -89,6 +89,37 @@ test('all application print buttons use font readiness, with legacy browser fall
   assert.match(css, /\.offer-description-grid span,[^}]*font-size: 7\.5pt/);
 });
 
+test('warranty terms print clones only the terms, then restores the normal view', async () => {
+  const print = source.slice(source.indexOf('async function printWarrantyTerms('), source.indexOf('\nfunction renderPricingRecords('));
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const copy = { type: 'terms-only' };
+  const output = { children: [], append(...nodes) { this.children.push(...nodes); }, remove() { this.removed = true; } };
+  const classes = new Set();
+  let inserted, afterPrint;
+  const ctx = vm.createContext({
+    document: {
+      querySelector: selector => selector === '#pricingWarrantyCatalog .warranty-terms' ? { cloneNode: () => copy } : null,
+      getElementById: id => id === 'warrantyTermsTitle' ? { textContent: 'Warunki gwarancji' } : inserted,
+      createElement: tag => tag === 'article' ? output : {},
+      body: { append: node => { inserted = node; }, classList: { add: name => classes.add(name), remove: name => classes.delete(name) } }
+    },
+    window: { addEventListener: (name, action) => { if (name === 'afterprint') afterPrint = action; } },
+    printWithReadyFonts: async cleanup => { assert.equal(cleanup, afterPrint); return true; }
+  });
+  vm.runInContext(print, ctx);
+  assert.equal(await ctx.printWarrantyTerms(), true);
+  assert.equal(inserted.id, 'warrantyTermsPrint');
+  assert.equal(inserted.children[1].textContent, 'Warunki gwarancji');
+  assert.deepEqual(inserted.children.slice(2), [copy]);
+  assert.equal(await ctx.printWarrantyTerms(), false);
+  assert.ok(classes.has('warranty-terms-print'));
+  afterPrint();
+  assert.equal(output.removed, true);
+  assert.ok(!classes.has('warranty-terms-print'));
+  assert.match(html, /id="printWarrantyTermsBtn"/);
+  assert.match(css, /body\.warranty-terms-print > :not\(#warrantyTermsPrint\) \{ display: none !important; \}/);
+});
+
 test('RODO print is aligned right and shares normal/hover styling with all four documents', () => {
   const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
   assert.match(html, /class="pricing-document-actions offer-actions">\s*<button id="resetRodoBtn"[^>]*>[^<]*<\/button>\s*<button id="printRodoBtn" type="button">Drukuj \/ PDF/);
