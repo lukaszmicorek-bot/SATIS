@@ -110,6 +110,13 @@ async function main() {
     ['90082598','125,00 zł','135,00 zł'],['90082599','190,00 zł','205,20 zł']
   ]);
   assert.deepEqual([...html.matchAll(/<h3>§ (\d+)<\/h3>/g)].map(match=>Number(match[1])),Array.from({length:14},(_,index)=>index+1));
+  const deadlines=[...html.matchAll(/class="warranty-term-deadline">([^<]+)<\/strong>/g)].map(match=>match[1]);
+  for(const period of ['36 miesięcy','14 dni roboczych','31 dni roboczych','terminie 10 dni','raz na 3 miesiące','7 dni od sprzedaży','2 miesiące od zakupu']){
+    assert.ok(deadlines.some(text=>text.includes(period)),period);
+  }
+  const benefits=[...html.matchAll(/class="warranty-term-benefit">([^<]+)<\/strong>/g)].map(match=>match[1]);
+  assert.ok(benefits.some(text=>text.startsWith('dwukrotnego nieodpłatnego usunięcia')));
+  assert.ok(benefits.some(text=>text.startsWith('termin gwarancji ulega przedłużeniu')));
   assert.ok(html.includes('aria-label="Rodzaj cennika"'));
   console.log('OK: owner-only pricing creation, fresh identity, source preserved, confirmed insert and failed-save recovery.');
 }

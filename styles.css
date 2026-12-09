@@ -4308,6 +4308,14 @@ h2 {
 .warranty-terms :is(p, ol) { margin: 0 0 6px; }
 .warranty-terms ol { padding-inline-start: 22px; }
 .warranty-terms li + li { margin-top: 4px; }
+.warranty-terms :is(.warranty-term-deadline, .warranty-term-benefit) {
+  padding: 0 3px;
+  border-radius: 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.warranty-term-deadline { color: #704b0d; background: #fff1cd; }
+.warranty-term-benefit { color: #205849; background: #e3f2ec; }
 @media (max-width: 600px) {
   .warranty-catalog-table thead th:nth-child(n+4) { width: 110px; }
 }
