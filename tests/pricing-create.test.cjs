@@ -76,7 +76,7 @@ async function main() {
   ctx.canManagePricing = () => false;
   assert.equal(ctx.createPricingRow(sourceRecord, 0).children[3].children.length, 0, 'staff receives no product edit button');
   assert.equal(ctx.createPricingRow(sourceRecord, 0).children.at(-1).children.length, 1, 'staff action cell only allows adding to offer');
-  const catalogs=['main','repairs','accessories'];
+  const catalogs=['main','repairs','accessories','warranty'];
   const catalogButtons=catalogs.map(key=>({dataset:{pricingCatalog:key},attributes:{},setAttribute(name,value){this.attributes[name]=value;}}));
   const panels=catalogs.map(key=>({dataset:{pricingCatalogPanel:key},draft:key,hidden:true}));
   ctx.document.querySelectorAll=selector=>selector==='[data-pricing-catalog]'?catalogButtons:panels;
@@ -91,7 +91,20 @@ async function main() {
   assert.deepEqual(panels.map(panel=>panel.draft),catalogs,'switching preserves existing catalog and filter DOM');
   assert.doesNotMatch(extract('switchPricingCatalog'),/fetch\(|supabase|renderPricingRecords|savePricingRecords/,'no database requests on switching');
   const html=fs.readFileSync('index.html','utf8');
-  for(const label of ['Cennik aparatów','Cennik napraw','Cennik akcesoriów'])assert.ok(html.includes(label));
+  for(const label of ['Cennik aparatów','Cennik napraw','Cennik akcesoriów','Gwarancja Plus'])assert.ok(html.includes(label));
+  const warrantyTable=html.match(/<table class="warranty-catalog-table">([\s\S]*?)<\/table>/)[1];
+  assert.deepEqual([...warrantyTable.matchAll(/<th scope="col">([^<]+)<\/th>/g)].map(match=>match[1]),
+    ['Grupa','Pozycja na fakturze','VAT','Sugerowana cena netto','Sugerowana cena brutto']);
+  const rows=[...warrantyTable.matchAll(/<strong>(\d+)<\/strong>[^<]+<\/td><td>8%<\/td><td>([^<]+)<\/td><td>([^<]+)<\/td>/g)]
+    .map(match=>match.slice(1));
+  assert.deepEqual(rows,[
+    ['90082602','475,00 zł','513,00 zł'],['90082582','555,00 zł','599,40 zł'],
+    ['90082585','390,00 zł','421,20 zł'],['90082586','485,00 zł','523,80 zł'],
+    ['90082589','340,00 zł','367,20 zł'],['90082590','450,00 zł','486,00 zł'],
+    ['90082594','200,00 zł','216,00 zł'],['90082595','300,00 zł','324,00 zł'],
+    ['90082598','125,00 zł','135,00 zł'],['90082599','190,00 zł','205,20 zł']
+  ]);
+  assert.deepEqual([...html.matchAll(/<h3>§ (\d+)<\/h3>/g)].map(match=>Number(match[1])),Array.from({length:14},(_,index)=>index+1));
   assert.ok(html.includes('aria-label="Rodzaj cennika"'));
   console.log('OK: owner-only pricing creation, fresh identity, source preserved, confirmed insert and failed-save recovery.');
 }

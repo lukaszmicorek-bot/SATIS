@@ -8981,8 +8981,9 @@ function pricingSearchBlob(record) {
 }
 
 function switchPricingCatalog(catalog) {
-  const selected = ["main", "repairs", "accessories"].includes(catalog) ? catalog : "main";
-  document.querySelectorAll("[data-pricing-catalog]").forEach((button) => {
+  const buttons = [...document.querySelectorAll("[data-pricing-catalog]")];
+  const selected = buttons.some(button => button.dataset.pricingCatalog === catalog) ? catalog : "main";
+  buttons.forEach((button) => {
     const active = button.dataset.pricingCatalog === selected;
     button.setAttribute("aria-selected", String(active));
     button.tabIndex = active ? 0 : -1;
