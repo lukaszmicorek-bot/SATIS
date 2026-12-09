@@ -1,5 +1,5 @@
 {
-  "app_version": "20261209-3",
+  "app_version": "20261209-4",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -63,8 +63,8 @@
       "sha256": "7dbb634a09c9e4d7496a74b9a4fcccb483ca0d4eb056aa7c27d9d547f0e39978"
     },
     "index.html": {
-      "bytes": 493519,
-      "sha256": "996215723388d67ffdfc2b96bb52a12053cca634c98ba112f26ecfa474ec4736"
+      "bytes": 493811,
+      "sha256": "870428b9ed881055b0f962e99a57991f347c1f0509c948604421fa3d6870f55e"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
@@ -180,7 +180,7 @@
     },
     "offline-sw.js": {
       "bytes": 3484,
-      "sha256": "53b3f8c3130e58de72b9fc2350267b9e01ebc16e2fb103dff9b8a8d5cdb0bca9"
+      "sha256": "68ca25a880dd1693a8a2640f9812fcda450c755d07e3078f4a4c20e83428c4cc"
     },
     "offline-vault.js": {
       "bytes": 5688,
@@ -227,8 +227,8 @@
       "sha256": "388a158dd96891f27fd58d3191606f0c53707673c9e9557b36d345be37027b87"
     },
     "styles.css": {
-      "bytes": 496702,
-      "sha256": "b159e55e1bd2f8bf48d18a860625c7c0149bbf8f895b8d847e6ca036ed7e42e4"
+      "bytes": 497486,
+      "sha256": "fcdce7ae2272ce77473cdc72c139684f0f9dabf7254110449d618f2e4a3505da"
     },
     "supabase-config.js": {
       "bytes": 227,

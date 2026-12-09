@@ -4280,7 +4280,18 @@ h2 {
 .warranty-catalog-table thead th:nth-child(3) { width: 48px; }
 .warranty-catalog-table thead th:nth-child(n+4) { width: 140px; }
 .warranty-catalog-table tbody { border-top: 1px solid #dbe5e7; }
-.warranty-catalog-table th[scope="rowgroup"] { color: #003f5a; background: #f1f7f6; }
+.warranty-catalog [data-warranty-tier="premium"] { --tier-bg: #fff0c8; --tier-fg: #6b4400; --tier-accent: #daa13e; }
+.warranty-catalog [data-warranty-tier="advanced"] { --tier-bg: #ffdfcc; --tier-fg: #803710; --tier-accent: #df8345; }
+.warranty-catalog [data-warranty-tier="regular"] { --tier-bg: #d8e8f9; --tier-fg: #163e67; --tier-accent: #5d8bbf; }
+.warranty-catalog [data-warranty-tier="essential"] { --tier-bg: #def2ee; --tier-fg: #245650; --tier-accent: #54a998; }
+.warranty-catalog [data-warranty-tier="basic"] { --tier-bg: #eaf5fa; --tier-fg: #385263; --tier-accent: #a0c5d6; }
+.warranty-catalog [data-warranty-tier] {
+  color: var(--tier-fg);
+  background-color: var(--tier-bg);
+  box-shadow: inset 3px 0 var(--tier-accent);
+  font-weight: 750;
+}
+.warranty-catalog-table th[scope="rowgroup"] { vertical-align: middle; }
 .warranty-catalog-table td strong { white-space: nowrap; margin-right: 4px; color: #003f5a; }
 .warranty-catalog-table tbody tr + tr td { background: #f8fbfb; }
 .warranty-catalog-table th:nth-last-child(-n+3), .warranty-catalog-table td:nth-last-child(-n+3) { text-align: right; }
@@ -4289,8 +4300,8 @@ h2 {
 .warranty-catalog-note { margin-top: 9px; }
 .warranty-catalog-details { border-top: 1px solid #dbe5e7; margin-top: 14px; padding-top: 8px; }
 .warranty-catalog-details summary { padding: 5px 0; cursor: pointer; color: #003f5a; font-weight: 700; }
-.warranty-catalog-details dl { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: 6px 16px; max-width: 72ch; font-size: 13px; }
-.warranty-catalog-details dt { font-weight: 700; }
+.warranty-catalog-details dl { display: grid; grid-template-columns: max-content minmax(0,1fr); align-items: center; gap: 6px 16px; max-width: 72ch; font-size: 13px; }
+.warranty-catalog-details dt { padding: 3px 8px; border-radius: 4px; }
 .warranty-catalog-details dd { margin: 0; }
 .warranty-terms { max-width: 85ch; font-size: 13px; line-height: 1.65; }
 .warranty-terms h3 { margin: 15px 0 4px; color: #003f5a; font-size: 14px; }
