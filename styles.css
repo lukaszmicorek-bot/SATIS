@@ -17778,6 +17778,8 @@ body.offline-form-mode #offlineWorkspace .pricing-view-section { margin: 0; }
 .serial-input-control:hover > button[data-serial-input-action],
 .serial-input-control:focus-within > button[data-serial-input-action] { opacity: 1; pointer-events: auto; }
 .serial-input-control > button[data-serial-input-action]:hover { background: #edf6f8; border-color: #9ebac3; transform: translateY(-50%); }
+.serial-input-control > .serial-input-copy-icon[data-serial-input-action="copy"] { width: 28px; padding: 0; color: #003f5a; }
+.serial-input-control > .serial-input-copy-icon[data-serial-input-action="copy"].copied { color: #1d6b45; background: #e4f4eb; border-color: #b8dfc8; }
 @media (hover: none) { .serial-input-control > button[data-serial-input-action]:not([hidden]) { opacity: 1; pointer-events: auto; } }
 .receipt-builder :is(#receiptModelP, #receiptSerialP) { border-color: var(--ear-p-border); color: var(--ear-p-color); }
 .receipt-builder :is(#receiptModelL, #receiptSerialL) { border-color: var(--ear-l-border); color: var(--ear-l-color); }
@@ -17793,15 +17795,18 @@ body.offline-form-mode #offlineWorkspace .pricing-view-section { margin: 0; }
   border-color: var(--ear-l-accent); background: var(--ear-l-background);
   outline: 2px solid var(--ear-l-border); outline-offset: 1px;
 }
-.receipt-serial-control button, .receipt-copy-serial {
+.receipt-serial-control button {
   flex: none; padding: 5px 7px; font-size: 11px; border: 1px solid #dce5e7;
   color: #506b77; background: #f7fafa; border-radius: 5px;
 }
-.receipt-copy-serial { margin-left: 7px; opacity: 0; pointer-events: none; transition: opacity 120ms ease; }
-.receipt-device-table td:hover .receipt-copy-serial,
-.receipt-device-table td:focus-within .receipt-copy-serial { opacity: 1; pointer-events: auto; }
 @media (hover: none) {
-  .receipt-serial-control button:not([hidden]), .receipt-copy-serial { opacity: 1; pointer-events: auto; }
+  .receipt-serial-control button:not([hidden]) { opacity: 1; pointer-events: auto; }
+}
+.serial-pill.document-serial-copy { flex-wrap: nowrap; font-size: inherit; }
+.serial-single-line.document-serial-print-value { display: none; }
+@media print {
+  .document-serial-copy { display: none !important; }
+  .serial-single-line.document-serial-print-value { display: block; }
 }
 #receiptPurchaseField:not([hidden]) { display: grid; gap: 6px; margin-top: 12px; }
 #receiptPurchaseChoice { min-width: 0; width: 100%; }
@@ -17904,7 +17909,6 @@ body.offline-form-mode #offlineWorkspace .pricing-view-section { margin: 0; }
   body:is(.receipt-print, .offline-receipt-print) .receipt-page h3 { font-size: 12pt; margin: 5mm 0 2.5mm; break-after: avoid; }
   body:is(.receipt-print, .offline-receipt-print) .receipt-document p { margin-bottom: 3mm; orphans: 3; widows: 3; }
   body:is(.receipt-print, .offline-receipt-print) .receipt-page-number { margin-top: 5mm; font-size: 8pt; }
-  body:is(.receipt-print, .offline-receipt-print) .receipt-copy-serial { display: none; }
   body:is(.receipt-print, .offline-receipt-print) .rodo-print-head { margin-bottom: 3mm; padding-bottom: 2mm; }
   body:is(.receipt-print, .offline-receipt-print) .rodo-print-head h2 { font-size: 13pt; }
   body:is(.receipt-print, .offline-receipt-print) .receipt-device-table { margin: 2mm 0; }

@@ -9585,10 +9585,7 @@ function appendOfferCell(row, value, className = "") {
   cell.textContent = value || "-";
   if (className) cell.className = className;
   if (["loan-equipment-serial", "complaint-products-serial"].includes(className)) {
-    const serial = document.createElement("span");
-    serial.className = "serial-single-line";
-    serial.textContent = value || "-";
-    cell.replaceChildren(serial);
+    renderDocumentSerial(cell, value);
   }
   row.append(cell);
   return cell;
@@ -10323,19 +10320,12 @@ function renderPricingReceipt() {
       const cell = document.createElement("td");
       cell.textContent = value || "—";
       if (index === 0) cell.className = `receipt-side-${item.side}`;
-      if (index === 2 && item.serial) {
-        const copy = document.createElement("button");
-        copy.type = "button";
-        copy.className = "receipt-copy-serial";
-        copy.textContent = "Kopiuj";
-        copy.setAttribute("aria-label", `Kopiuj numer ${item.serial}`);
-        copy.addEventListener("click", () => copySerialNumber(item.serial, copy, "Kopiuj numer seryjny"));
-        cell.append(copy);
-      }
+      if (index === 2) renderDocumentSerial(cell, value, "—");
       row.append(cell);
     }
     return row;
   }));
+  scheduleSerialLineFit();
   if (pricingReceiptView.dataset.receiptValidationRequested === "1") validatePricingReceipt({ report: false });
 }
 
@@ -14716,8 +14706,8 @@ function loanMoneyElement(value) {
 
 function setLoanOutput(name, value) {
   document.querySelectorAll(`[data-loan-out="${name}"]`).forEach((element) => {
-    element.textContent = String(value ?? "").trim() || "-";
-    if (name === "chargerSerial") element.classList.add("serial-single-line");
+    if (name === "chargerSerial") renderDocumentSerial(element, value);
+    else element.textContent = String(value ?? "").trim() || "-";
   });
 }
 
@@ -20649,6 +20639,20 @@ function createSerialPill(serialNumber, duplicateMatches = [], serviceMatches = 
   return pill;
 }
 
+function renderDocumentSerial(container, value, placeholder = "-") {
+  const serial = String(value ?? "").trim();
+  if (!serial || serial === "-" || serial === "—") {
+    container.textContent = placeholder;
+    return;
+  }
+  const pill = createSerialPill(serial);
+  pill.classList.add("document-serial-copy");
+  const plain = document.createElement("span");
+  plain.className = "serial-single-line document-serial-print-value";
+  plain.textContent = serial;
+  container.replaceChildren(pill, plain);
+}
+
 function createSaleSerialMarker() {
   const marker = document.createElement("small");
   marker.className = "serial-sale-marker";
@@ -20742,13 +20746,15 @@ async function copySerialNumber(serialText, pill, defaultTitle) {
   if (generation !== sensitiveStateGeneration) return false;
   if (copied) {
     rememberCopiedSerialNumber(serialText);
-    showSerialCopied(pill, defaultTitle);
+    showSerialCopied(pill, defaultTitle, serialText);
   } else {
     rememberCopiedSerialNumber("");
     pill.classList?.remove("copied");
     if (pill.dataset?.copyTimer) {
       window.clearTimeout(Number(pill.dataset.copyTimer));
+      pill.setAttribute("aria-label", pill.dataset.copyTimerLabel || "Kopiuj numer seryjny");
       delete pill.dataset.copyTimer;
+      delete pill.dataset.copyTimerLabel;
     }
     pill.title = "Nie udało się skopiować numeru";
     showSerialCopyToast("Nie udało się skopiować. Zaznacz numer i użyj Ctrl+C lub Cmd+C.");
@@ -20777,7 +20783,7 @@ function copyTextWithFallback(text) {
   }
 }
 
-function setupSerialInputTools(input, { multiple = false } = {}) {
+function setupSerialInputTools(input, { multiple = false, copyIcon = false } = {}) {
   if (!input || input.dataset.serialToolsBound) return;
   input.dataset.serialToolsBound = "1";
   const parent = input.parentElement;
@@ -20792,10 +20798,11 @@ function setupSerialInputTools(input, { multiple = false } = {}) {
     copy.hidden = !filled; copy.disabled = input.disabled || !filled;
     paste.hidden = filled; paste.disabled = input.disabled || input.readOnly;
   };
-  if (!copy.hasAttribute("data-receipt-copy")) copy.addEventListener("click", event => {
+  const copyTitle = "Kliknij, aby skopiować numer seryjny";
+  copy.addEventListener("click", event => {
     event.preventDefault(); event.stopPropagation();
     const value = multiple ? input.value.split(/[,;\n]+/u).map(normalizeSerialNumber).filter(Boolean).join(", ") : normalizeSerialNumber(input.value);
-    if (value) void copySerialNumber(value, copy, "Kopiuj numer seryjny");
+    if (value) void copySerialNumber(value, copy, copyTitle);
   });
   if (!paste.hasAttribute("data-paste-target") && !paste.hasAttribute("data-paste-loan-serial")) paste.addEventListener("click", event => {
     event.preventDefault(); event.stopPropagation();
@@ -20808,26 +20815,31 @@ function setupSerialInputTools(input, { multiple = false } = {}) {
     button.setAttribute("aria-label", `${text} ${multiple ? "numery seryjne" : "numer seryjny"}`);
     wrap.append(button);
   }
+  if (copyIcon) {
+    copy.classList.add("serial-input-copy-icon");
+    copy.replaceChildren(createCopyIcon());
+    copy.title = copyTitle;
+  }
   for (const event of ["input", "change", "focus"]) input.addEventListener(event, refresh);
   wrap.addEventListener("mouseenter", refresh);
   wrap.addEventListener("focusin", refresh);
   refresh();
 }
 
-function showSerialCopied(pill, defaultTitle) {
+function showSerialCopied(pill, defaultTitle, serialText) {
   hideTableHoverTooltip();
+  pill.dataset.copyTimerLabel ||= pill.getAttribute("aria-label") || "Kopiuj numer seryjny";
   pill.classList.add("copied");
   pill.title = "Skopiowano numer seryjny";
   pill.setAttribute("aria-label", "Skopiowano numer seryjny");
-  const copiedNumber = pill.querySelector(".serial-pill-number")?.textContent || "";
-  if (copiedNumber) showSerialCopyToast(`Skopiowano: ${copiedNumber}`);
+  showSerialCopyToast(`Skopiowano: ${serialText}`);
   window.clearTimeout(Number(pill.dataset.copyTimer || 0));
   pill.dataset.copyTimer = String(window.setTimeout(() => {
     pill.classList.remove("copied");
     if (defaultTitle) pill.title = defaultTitle;
     else pill.removeAttribute("title");
-    const number = pill.querySelector(".serial-pill-number")?.textContent || "";
-    pill.setAttribute("aria-label", `Kopiuj numer seryjny ${number}`);
+    pill.setAttribute("aria-label", pill.dataset.copyTimerLabel);
+    delete pill.dataset.copyTimerLabel;
     delete pill.dataset.copyTimer;
   }, 1100));
 }
@@ -31872,12 +31884,6 @@ for (const side of ["P", "L"]) {
   document.getElementById(`receiptSerial${side}`)?.addEventListener("input", debounce(() => completeReceiptSerial(side), SEARCH_DEBOUNCE_MS));
   document.getElementById(`receiptSerial${side}`)?.addEventListener("blur", () => completeReceiptSerial(side));
 }
-pricingReceiptView?.querySelectorAll("[data-receipt-copy]").forEach((button) => {
-  button.addEventListener("click", () => {
-    const value = normalizeSerialNumber(document.getElementById(`receiptSerial${button.dataset.receiptCopy}`).value);
-    if (value) void copySerialNumber(value, button, "Kopiuj numer seryjny");
-  });
-});
 document.getElementById("newReceiptBtn")?.addEventListener("click", resetPricingReceipt);
 document.getElementById("receiptTransferSidesBtn")?.addEventListener("click", transferReceiptSides);
 document.getElementById("printReceiptBtn")?.addEventListener("click", printPricingReceipt);
@@ -32238,9 +32244,12 @@ window.addEventListener("storage", event => {
 });
 setupStructuredAddresses();
 setupPersonalFormFormatting();
-for (const id of ["serialNumber", "demoSerialNumber", "repairSerialNumber", "repairSerialNumber2",
-  "loanRightSerialInput", "loanLeftSerialInput", "loanChargerSerialInput", "complaintSerialInput", "complaintSerialInput2", "complaintSerialInput3", "receiptSerialP", "receiptSerialL"]) {
+for (const id of ["serialNumber", "demoSerialNumber", "repairSerialNumber", "repairSerialNumber2"]) {
   setupSerialInputTools(document.getElementById(id));
+}
+for (const id of ["loanRightSerialInput", "loanLeftSerialInput", "loanChargerSerialInput",
+  "complaintSerialInput", "complaintSerialInput2", "complaintSerialInput3", "receiptSerialP", "receiptSerialL"]) {
+  setupSerialInputTools(document.getElementById(id), { copyIcon: true });
 }
 setupDocumentCustomerAutofill();
 setupPrivateSearchInputs();

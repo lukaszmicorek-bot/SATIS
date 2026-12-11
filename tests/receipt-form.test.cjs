@@ -299,8 +299,8 @@ test('receipt has two explicit pages, matching side colors and screen-only copy 
   assert.match(css, /\.receipt-side-P \{ color: var\(--ear-p-color\)/);
   assert.match(css, /\.receipt-side-L \{ color: var\(--ear-l-color\)/);
   assert.match(css, /\.receipt-page \+ \.receipt-page \{[^}]*break-before: page/);
-  assert.match(css, /\.receipt-copy-serial \{ display: none/);
-  assert.match(extract('renderPricingReceipt'), /copySerialNumber\(item.serial/);
+  assert.match(css, /\.document-serial-copy \{ display: none/);
+  assert.match(extract('renderPricingReceipt'), /renderDocumentSerial\(cell, value/);
 });
 
 test('receipt serial paste lives inside the input wrapper; copy and paste appear on hover or keyboard focus', () => {

@@ -107,6 +107,12 @@ test('serial tools are installed for all serial-bearing editors and dynamic orde
   assert.match(extract('renderRepairOrderItems'), /setupSerialInputTools\(serial, \{ multiple: true \}\)/);
   assert.match(extract('setupSerialInputTools'), /serialToolsBound/);
   assert.match(extract('setupSerialInputTools'), /input\.readOnly/);
+  const sharedDocuments = source.match(/for \(const id of \[(.*?)\]\) \{\s*setupSerialInputTools\(document\.getElementById\(id\), \{ copyIcon: true \}\);/su)?.[1];
+  for (const id of ['loanRightSerialInput','loanLeftSerialInput','loanChargerSerialInput','complaintSerialInput','complaintSerialInput2','complaintSerialInput3','receiptSerialP','receiptSerialL']) {
+    assert.ok(sharedDocuments?.includes(`"${id}"`), id);
+  }
+  assert.match(extract('setupSerialInputTools'), /copy\.replaceChildren\(createCopyIcon\(\)\)/);
+  assert.match(extract('createSerialPill'), /createCopyIcon\(\)/);
 });
 
 test('accessory serials use specific names from stock or history without guessing between conflicting matches', () => {
