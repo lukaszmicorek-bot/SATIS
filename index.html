@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261211-1">
+  <link rel="stylesheet" href="styles.css?v=20261215-1">
   </head>
   <body>
     <main class="app-shell">
@@ -2245,6 +2245,18 @@
 
           <section id="pricingComplaintView" class="pricing-view-section pricing-complaint-section" role="tabpanel" aria-labelledby="complaintTab" hidden>
             <section class="offer-builder complaint-builder" aria-label="Ustawienia reklamacji">
+              <details class="complaint-intake-guide" data-internal-only>
+                <summary>Instrukcja przyjęcia aparatu</summary>
+                <ol>
+                  <li><strong>Sprawdź pozycje reklamacji.</strong> Porównaj <b>Nr seryjny</b> z obudowy z zapisem w Bazie i kartą gwarancyjną, jeśli klient ją ma. Przy dwóch aparatach dodaj dwie pozycje i oznacz P / L. Wpisz rzeczywistą <b>Datę przyjęcia</b>, <b>Miejsce</b> oraz dane kontaktowe. W <b>Uwagach</b> wypisz, co klient zostawia: wkładkę, ładowarkę i jej numer, przewód, zasilacz, etui lub zapasową słuchawkę RIC.</li>
+                  <li><strong>Obejrzyj sprzęt przed czyszczeniem.</strong> Sprawdź obudowę, przyciski, komorę baterii i styki ładowania. Zapisz widoczne pęknięcia, wgniecenia, korozję, ślady wilgoci, wycieku lub ingerencji. Jeśli stwierdzisz uszkodzenie mechaniczne, zaznacz je i opisz miejsce oraz stronę lub numer aparatu. W razie potrzeby zrób zdjęcie przy kliencie zgodnie z zasadami salonu. Opisz to, co widać, bez rozstrzygania przyczyny usterki ani wyniku reklamacji.</li>
+                  <li><strong>Oczyść i wykonaj krótki test, jeśli to bezpieczne.</strong> Przed diagnostyką i wysyłką oczyść i zdezynfekuj sprzęt zgodnie z procedurą gabinetu oraz instrukcją danego modelu. Nie zanurzaj aparatu. Przy podejrzeniu zalania, wycieku baterii lub uszkodzenia akumulatora nie uruchamiaj ani nie ładuj sprzętu. Jeśli nie ma przeciwwskazań, sprawdź zasilanie, filtr, kopułkę, wkładkę i dźwiękowód. Zapisz w <b>Uwagach</b>, co sprawdzono, co wymieniono i jaki był efekt. Nie otwieraj obudowy.</li>
+                  <li><strong>Rozdziel opis wady od ustaleń.</strong> W <b>Opisie wady</b> wpisz objaw, stronę, od kiedy występuje i w jakich warunkach, np. „Aparat P przerywa po ok. 30 min” albo „Aparat L nie łączy się z telefonem”. Jeśli nie udało się odtworzyć objawu, tak zapisz. Przy dyskomforcie lub słabej poprawie zaproponuj kontrolę dopasowania. Przy nagłym pogorszeniu słuchu lub pogorszeniu z bólem bądź wyciekiem z ucha zaleć pilną konsultację lekarską, bez czekania na serwis.</li>
+                  <li><strong>Ustal tryb, żądanie i dalszy kontakt.</strong> Rozróżnij gwarancję, reklamację do sprzedawcy z tytułu niezgodności towaru z umową i odpłatny serwis. Jeżeli <b>Żądanie klienta</b> nie ma właściwej opcji, wpisz tryb i rzeczywiste żądanie w <b>Uwagach</b>. Sprawdź dokument zakupu i warunki konkretnej gwarancji; nie wymagaj zawsze karty gwarancyjnej ani paragonu. Przy odpłatnym serwisie uzgodnij koszt lub akceptację wyceny przed naprawą. Wydaj potwierdzenie z listą przyjętych rzeczy i poproś o podpis potwierdzający ich stan i kompletność. Brak podpisu odnotuj, ale nie odmawiaj z tego powodu przyjęcia zgłoszenia. Jeśli dostępny jest aparat zastępczy, wydaj go na osobną <b>Umowę</b>.</li>
+                </ol>
+                <p class="complaint-intake-reminder"><strong>Reklamacja do sprzedawcy:</strong> odpowiedź w ciągu 14 dni kalendarzowych od otrzymania zgłoszenia. To nie jest termin naprawy. Brak odpowiedzi oznacza uznanie reklamacji. Nie naliczaj automatycznie opłat za rozpatrzenie reklamacji z tytułu niezgodności towaru z umową.</p>
+                <p class="complaint-intake-sources"><a href="https://prawakonsumenta.uokik.gov.pl/reklamacja/niezgodnosc/" target="_blank" rel="noopener noreferrer">UOKiK: niezgodność towaru z umową</a> · <a href="https://prawakonsumenta.uokik.gov.pl/reklamacja/gwarancja/" target="_blank" rel="noopener noreferrer">UOKiK: gwarancja</a> · <a href="https://www.oticon.com/support/care-and-cleaning/basic-hearing-aid-use/how-to-clean-hearing-aids" target="_blank" rel="noopener noreferrer">Oticon: pielęgnacja</a> · <a href="https://www.nhs.uk/conditions/hearing-loss/" target="_blank" rel="noopener noreferrer">NHS: kiedy pilnie skonsultować słuch</a></p>
+              </details>
               <div class="complaint-form-grid">
                 <section id="complaintNearbyWarning" class="complaint-wide nearby-entry-warning" role="status" aria-live="polite" hidden></section>
                 <label>
@@ -2393,6 +2405,13 @@
                   <span>Opis wady</span>
                   <textarea id="complaintDefectInput" rows="3" placeholder="Krótki opis zgłoszenia"></textarea>
                 </label>
+                <div class="complaint-full complaint-intake-damage">
+                  <label class="complaint-intake-toggle"><input id="complaintMechanicalDamageInput" type="checkbox" aria-controls="complaintMechanicalDamageDetails"> <span>Uszkodzenia mechaniczne</span></label>
+                  <label id="complaintMechanicalDamageDetails" hidden>
+                    <span>Uwagi do oględzin</span>
+                    <textarea id="complaintMechanicalDamageNotesInput" rows="2" maxlength="1000" placeholder="Np. aparat P: pęknięcie obudowy przy komorze baterii"></textarea>
+                  </label>
+                </div>
                 <label class="complaint-full">
                   <span>Uwagi</span>
                   <textarea id="complaintNotesInput" rows="2" placeholder="Dodatkowe ustalenia"></textarea>
@@ -2473,6 +2492,7 @@
 
               <section class="loan-doc-section">
                 <h3>Uwagi / decyzja</h3>
+                <p class="complaint-text-box complaint-damage-print" data-complaint-damage-print hidden><strong>Uszkodzenia mechaniczne stwierdzone przy przyjęciu:</strong> <span data-complaint-out="mechanicalDamageNotes">-</span></p>
                 <p class="complaint-text-box complaint-decision-box" data-complaint-out="notes">-</p>
               </section>
 
@@ -3863,26 +3883,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261211-1"></script>
-    <script src="data-layer.js?v=20261211-1"></script>
-    <script src="sync-layer.js?v=20261211-1"></script>
-    <script src="traffic-meter.js?v=20261211-1"></script>
-    <script src="repair-returns.js?v=20261211-1"></script>
-    <script src="offline-vault.js?v=20261211-1"></script>
-    <script src="offline-forms.js?v=20261211-1"></script>
-    <script src="stock-audit.js?v=20261211-1"></script>
-    <script src="complaint-shipping.js?v=20261211-1"></script>
-    <script src="vacation-attendance.js?v=20261211-1"></script>
-    <script src="tasks.js?v=20261211-1"></script>
-    <script src="client-journey.js?v=20261211-1"></script>
-    <script src="statistics.js?v=20261211-1"></script>
-    <script src="clients.js?v=20261211-1"></script>
-    <script src="tinnitus-forms.js?v=20261211-1"></script>
-    <script src="care-form.js?v=20261211-1"></script>
-    <script src="accessory-catalog.js?v=20261211-1"></script>
-    <script src="repair-catalog.js?v=20261211-1"></script>
-    <script src="wsa-repair-groups.js?v=20261211-1"></script>
-    <script src="mail-merge.js?v=20261211-1"></script>
-  <script src="app.js?v=20261211-1"></script>
+    <script src="supabase-config.js?v=20261215-1"></script>
+    <script src="data-layer.js?v=20261215-1"></script>
+    <script src="sync-layer.js?v=20261215-1"></script>
+    <script src="traffic-meter.js?v=20261215-1"></script>
+    <script src="repair-returns.js?v=20261215-1"></script>
+    <script src="offline-vault.js?v=20261215-1"></script>
+    <script src="offline-forms.js?v=20261215-1"></script>
+    <script src="stock-audit.js?v=20261215-1"></script>
+    <script src="complaint-shipping.js?v=20261215-1"></script>
+    <script src="vacation-attendance.js?v=20261215-1"></script>
+    <script src="tasks.js?v=20261215-1"></script>
+    <script src="client-journey.js?v=20261215-1"></script>
+    <script src="statistics.js?v=20261215-1"></script>
+    <script src="clients.js?v=20261215-1"></script>
+    <script src="tinnitus-forms.js?v=20261215-1"></script>
+    <script src="care-form.js?v=20261215-1"></script>
+    <script src="accessory-catalog.js?v=20261215-1"></script>
+    <script src="repair-catalog.js?v=20261215-1"></script>
+    <script src="wsa-repair-groups.js?v=20261215-1"></script>
+    <script src="mail-merge.js?v=20261215-1"></script>
+  <script src="app.js?v=20261215-1"></script>
   </body>
 </html>

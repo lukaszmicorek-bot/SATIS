@@ -871,6 +871,8 @@ const complaintRepairCostField = document.querySelector("#complaintRepairCostFie
 const complaintRepairCostInput = document.querySelector("#complaintRepairCostInput");
 const complaintDefectInput = document.querySelector("#complaintDefectInput");
 const complaintNotesInput = document.querySelector("#complaintNotesInput");
+const complaintMechanicalDamageInput = document.querySelector("#complaintMechanicalDamageInput");
+const complaintMechanicalDamageNotesInput = document.querySelector("#complaintMechanicalDamageNotesInput");
 const newPricingComplaintBtn = document.querySelector("#newPricingComplaintBtn");
 const savePricingComplaintBtn = document.querySelector("#savePricingComplaintBtn");
 const printPricingComplaintBtn = document.querySelector("#printPricingComplaintBtn");
@@ -13356,6 +13358,10 @@ function showPricingHistoryPreview(kind, entry) {
     appendPricingHistoryPreviewField(summary, "Żądanie", pricingComplaintRequestLabel(saved.request));
     if (saved.repairCost !== "") appendPricingHistoryPreviewField(summary, "Koszt naprawy", formatServiceCost(saved.repairCost));
     appendPricingHistoryPreviewField(summary, "Opis", saved.defect);
+    if (saved.mechanicalDamage) {
+      appendPricingHistoryPreviewField(summary, "Uszkodzenia mechaniczne przy przyjęciu", saved.mechanicalDamageNotes || "Stwierdzono")
+        .classList.add("pricing-history-preview-notes");
+    }
     appendPricingHistoryPreviewField(summary, "Uwagi", saved.notes);
     saved.items.forEach((item, index) => {
       const row = document.createElement("p");
@@ -13550,6 +13556,8 @@ function restorePricingComplaintFromHistory(entry) {
   }
   if (complaintDefectInput) complaintDefectInput.value = saved.defect;
   if (complaintNotesInput) complaintNotesInput.value = saved.notes;
+  if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = saved.mechanicalDamage;
+  if (complaintMechanicalDamageNotesInput) complaintMechanicalDamageNotesInput.value = saved.mechanicalDamageNotes;
   setDateInputValue(complaintDateInput, saved.date);
   setComplaintItemFields(1, saved.items[0] || {});
   setComplaintItemFields(2, saved.items[1] || {});
@@ -17094,6 +17102,7 @@ function pricingComplaintRepairRecord(entry) {
     itemLines.length ? "Pozycje:" : "",
     ...itemLines,
     normalizedEntry.defect ? `Opis wady: ${normalizedEntry.defect}` : "",
+    normalizedEntry.mechanicalDamage ? `Uszkodzenia mechaniczne przy przyjęciu: ${normalizedEntry.mechanicalDamageNotes || "stwierdzono"}` : "",
     normalizedEntry.notes ? `Uwagi: ${normalizedEntry.notes}` : ""
   );
   return normalizeRepairRecordForUse({
@@ -17924,6 +17933,10 @@ function normalizePricingComplaintHistoryEntry(entry) {
       ? normalizeServiceCost(entry.repairCost ?? entry.serviceCost ?? entry.cost)
       : "",
     defect: normalizeLoanHistoryText(entry.defect),
+    mechanicalDamage: entry.mechanicalDamage === true,
+    mechanicalDamageNotes: entry.mechanicalDamage === true && typeof entry.mechanicalDamageNotes === "string"
+      ? entry.mechanicalDamageNotes.trim().slice(0, 1000)
+      : "",
     notes: normalizeLoanHistoryText(entry.notes)
   };
   const firstItem = normalizedEntry.items[0] || normalizePricingComplaintItem();
@@ -18198,6 +18211,8 @@ function currentPricingComplaintSnapshot() {
     request: normalizePricingComplaintRequest(complaintInputValue(complaintRequestInput)),
     repairCost: normalizeServiceCost(complaintInputValue(complaintRepairCostInput)),
     defect: complaintInputValue(complaintDefectInput),
+    mechanicalDamage: Boolean(complaintMechanicalDamageInput?.checked),
+    mechanicalDamageNotes: complaintMechanicalDamageInput?.checked ? complaintInputValue(complaintMechanicalDamageNotesInput) : "",
     notes: complaintInputValue(complaintNotesInput)
   };
 }
@@ -18781,6 +18796,12 @@ function renderPricingComplaint() {
   setComplaintOutput("purchaseDocument", firstItem.purchaseDocument);
   setComplaintOutput("purchaseDate", formatDate(firstItem.purchaseDate) || firstItem.purchaseDate);
   setComplaintOutput("defect", complaintInputValue(complaintDefectInput));
+  const mechanicalDamage = Boolean(complaintMechanicalDamageInput?.checked);
+  const damageDetails = document.getElementById("complaintMechanicalDamageDetails");
+  if (damageDetails) damageDetails.hidden = !mechanicalDamage;
+  const damagePrint = document.querySelector("#pricingComplaintPrint [data-complaint-damage-print]");
+  if (damagePrint) damagePrint.hidden = !mechanicalDamage;
+  setComplaintOutput("mechanicalDamageNotes", mechanicalDamage ? complaintInputValue(complaintMechanicalDamageNotesInput) : "");
   setComplaintOutput("notes", complaintInputValue(complaintNotesInput));
   renderPricingComplaintProducts(items);
   if (typeof renderComplaintShippingInfo === "function") renderComplaintShippingInfo(items);
@@ -18802,6 +18823,7 @@ function resetPricingComplaintForm() {
   if (documentSaveLocks.has("complaint")) return;
   if (typeof complaintShippingModule !== "undefined") complaintShippingModule?.reset();
   documentDraftIdentities.delete("complaint");
+  if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = false;
   setDocumentCustomerNameValidity(complaintCustomerInput, true);
   [
     complaintCustomerInput,
@@ -18816,6 +18838,7 @@ function resetPricingComplaintForm() {
     complaintPurchaseDateInput2,
     complaintRepairCostInput,
     complaintDefectInput,
+    complaintMechanicalDamageNotesInput,
     complaintNotesInput
   ].forEach((input) => {
     if (input) {
@@ -31075,11 +31098,13 @@ complaintDateInput?.addEventListener("change", () => {
   complaintPurchaseDocumentInput2,
   complaintPurchaseDateInput2,
   complaintDefectInput,
+  complaintMechanicalDamageNotesInput,
   complaintNotesInput
 ].forEach((input) => {
   input?.addEventListener("input", renderPricingComplaint);
   input?.addEventListener("change", renderPricingComplaint);
 });
+complaintMechanicalDamageInput?.addEventListener("change", renderPricingComplaint);
 complaintCustomerInput?.addEventListener("input", (event) => {
   event.target.value = titleCaseNameInput(event.target.value);
   updateComplaintCustomerDevicePicker([]);
@@ -32172,6 +32197,7 @@ if (window.SatisOfflineForms && hasSupabaseSettings) {
     renderApp: () => render(),
     clearForms() {
       if (offerGeneralInput) offerGeneralInput.checked = false;
+      if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = false;
       pricingGeneralOfferSavedRanges = null;
       pricingGeneralOfferSavedPeriod = "";
       Object.values({ offer: pricingOfferView, loan: pricingLoanView, order: pricingOrderView, complaint: pricingComplaintView }).forEach(view => {
