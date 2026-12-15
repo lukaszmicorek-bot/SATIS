@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261215-3">
+  <link rel="stylesheet" href="styles.css?v=20261215-4">
   </head>
   <body>
     <main class="app-shell">
@@ -2276,10 +2276,11 @@
                 <section>
                   <h3>4. Tryb i żądanie klienta</h3>
                   <ul>
-                    <li>Ustal, czy chodzi o gwarancję, reklamację do sprzedawcy z tytułu niezgodności towaru z umową, czy odpłatny serwis. Jeżeli odpowiedniej opcji nie ma w polu <b>Żądanie klienta</b>, wpisz tryb i faktyczne żądanie w <b>Uwagach</b>.</li>
+                    <li>Wpisz <b>Tryb zgłoszenia</b> wybrany przez klienta i zapisz jego <b>Żądanie</b>. Niezgodność towaru z umową, gwarancja i odpłatny serwis to odrębne tryby. Nie ustalaj trybu na podstawie wieku aparatu.</li>
+                    <li>Jeżeli zgłoszenie wpłynęło w innym dniu niż przyjęcie aparatu, wpisz <b>Datę otrzymania reklamacji</b>. Ustal <b>Sposób przekazania odpowiedzi</b>: na papierze lub e-mailem.</li>
                     <li>Sprawdź dowód zakupu i warunki konkretnej gwarancji. Nie uzależniaj przyjęcia reklamacji do sprzedawcy od okazania paragonu. Przy odpłatnym serwisie uzgodnij koszt lub akceptację wyceny przed naprawą.</li>
                   </ul>
-                  <p class="complaint-intake-reminder"><strong>14 dni kalendarzowych na odpowiedź</strong> od otrzymania reklamacji z tytułu niezgodności towaru z umową. To nie jest termin naprawy. Brak odpowiedzi oznacza uznanie reklamacji. Nie naliczaj automatycznie opłat za jej rozpatrzenie.</p>
+                  <p class="complaint-intake-reminder"><strong>14 dni kalendarzowych na odpowiedź</strong> od otrzymania reklamacji z tytułu niezgodności towaru z umową. To nie jest termin naprawy. Brak odpowiedzi oznacza uznanie reklamacji. Nie pobieraj opłat za rozpatrzenie tej reklamacji.</p>
                 </section>
                 <section>
                   <h3>5. Potwierdzenie przyjęcia</h3>
@@ -2314,20 +2315,66 @@
                   </select>
                 </label>
                 <label class="complaint-request-field">
-                  <span>Żądanie klienta</span>
+                  <span>Domyślny rodzaj naprawy (Serwis)</span>
                   <select id="complaintRequestInput">
                     <option value="NAPRAWA GWARANCYJNA" class="complaint-request-option-warranty">Naprawa gwarancyjna</option>
                     <option value="NAPRAWA POGWARANCYJNA" class="complaint-request-option-out-of-warranty">Naprawa pogwarancyjna</option>
                   </select>
                 </label>
                 <label id="complaintRepairCostField" class="complaint-repair-cost-field" hidden>
-                  <span>Koszt naprawy</span>
+                  <span>Uzgodniony koszt odpłatnego serwisu</span>
                   <input id="complaintRepairCostInput" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
                 </label>
                 <label>
                   <span>Telefon</span>
                   <input id="complaintPhoneInput" type="text" autocomplete="off">
                 </label>
+                <fieldset class="complaint-full complaint-procedure-fields">
+                  <legend>Tryb zgłoszenia i odpowiedź</legend>
+                  <label>
+                    <span>Tryb zgłoszenia</span>
+                    <select id="complaintProcedureMode">
+                      <option value="">Wybierz tryb</option>
+                      <option value="NONCONFORMITY">Niezgodność towaru z umową</option>
+                      <option value="WARRANTY">Gwarancja</option>
+                      <option value="PAID">Odpłatny serwis</option>
+                      <option value="UNSPECIFIED">Nie określono</option>
+                    </select>
+                  </label>
+                  <label data-complaint-procedure-field="claim" hidden>
+                    <span>Żądanie klienta</span>
+                    <select id="complaintConsumerDemand">
+                      <option value="">Wybierz żądanie</option>
+                      <option value="REPAIR">Naprawa</option>
+                      <option value="REPLACEMENT">Wymiana</option>
+                      <option value="REDUCTION">Obniżenie ceny</option>
+                      <option value="WITHDRAWAL">Odstąpienie od umowy</option>
+                      <option value="OTHER">Inne żądanie</option>
+                      <option value="UNSTATED">Nie podano żądania</option>
+                    </select>
+                  </label>
+                  <label data-complaint-procedure-field="claim" hidden>
+                    <span>Data otrzymania reklamacji</span>
+                    <input id="complaintFiledDate" type="text" data-date-picker placeholder="Domyślnie data przyjęcia aparatu" autocomplete="off">
+                  </label>
+                  <label data-complaint-procedure-field="claim" hidden>
+                    <span>Sposób przekazania odpowiedzi</span>
+                    <select id="complaintResponseMethod">
+                      <option value="">Nie ustalono</option>
+                      <option value="PAPER">Na papierze</option>
+                      <option value="EMAIL">E-mailem</option>
+                    </select>
+                  </label>
+                  <label data-complaint-procedure-field="email" hidden>
+                    <span>E-mail do odpowiedzi</span>
+                    <input id="complaintResponseEmail" type="email" maxlength="254" autocomplete="off">
+                  </label>
+                  <label class="complaint-procedure-detail" data-complaint-procedure-field="claim" hidden>
+                    <span>Szczegóły żądania</span>
+                    <textarea id="complaintDemandNotes" rows="2" maxlength="1000" placeholder="Np. którego aparatu dotyczy żądanie lub o jaką kwotę klient wnosi"></textarea>
+                  </label>
+                  <p class="complaint-intake-reminder complaint-procedure-detail" data-complaint-procedure-field="nonconformity" hidden><strong>14 dni na odpowiedź</strong> od otrzymania reklamacji. Obniżenie ceny i odstąpienie od umowy przysługują w sytuacjach określonych w ustawie.</p>
+                </fieldset>
                 <div class="complaint-editor complaint-full">
                   <div class="order-editor-head">
                     <span>Pozycje reklamacji</span>
@@ -2497,8 +2544,13 @@
                   <p><span>Miejsce</span><strong data-complaint-out="location">-</strong></p>
                   <p><span>Klient</span><strong data-complaint-out="customer">-</strong></p>
                   <p><span>Telefon</span><strong data-complaint-out="phone">-</strong></p>
-                  <p><span>Domyślny rodzaj naprawy</span><strong data-complaint-out="request">-</strong></p>
-                  <p data-complaint-cost-output hidden><span>Koszt naprawy</span><strong data-complaint-out="repairCost">-</strong></p>
+                </div>
+                <div class="loan-doc-grid complaint-procedure-print-grid" data-complaint-procedure-print-group hidden>
+                  <p data-complaint-procedure-print="mode" hidden><span>Tryb zgłoszenia</span><strong data-complaint-out="procedureMode">-</strong></p>
+                  <p data-complaint-procedure-print="date" hidden><span>Data otrzymania reklamacji</span><strong data-complaint-out="filedDate">-</strong></p>
+                  <p data-complaint-procedure-print="demand" hidden><span>Żądanie klienta</span><strong data-complaint-out="consumerDemand">-</strong></p>
+                  <p data-complaint-procedure-print="response" hidden><span>Sposób przekazania odpowiedzi</span><strong data-complaint-out="responseMethod">-</strong></p>
+                  <p data-complaint-cost-output hidden><span>Uzgodniony koszt odpłatnego serwisu</span><strong data-complaint-out="repairCost">-</strong></p>
                 </div>
               </section>
 
@@ -2518,13 +2570,6 @@
                   </thead>
                   <tbody id="complaintProductsBody"></tbody>
                 </table>
-              </section>
-
-              <section class="document-service-notice" aria-label="Informacja o opłacie serwisowej">
-                <h3>Opłata za przyjęcie aparatu do serwisu</h3>
-                <p>Przy każdej naprawie pogwarancyjnej pobierana jest opłata serwisowa <strong>60 zł</strong>, płatna w dniu przyjęcia urządzenia.</p>
-                <p>Opłata obejmuje przyjęcie aparatu, wstępną ocenę i przygotowanie do dalszej obsługi. Nie obejmuje naprawy, części zamiennych ani usług producenta lub zewnętrznego serwisu. Dodatkowy koszt jest ustalany po otrzymaniu wyceny albo zgodnie z cennikiem.</p>
-                <p>W przypadku mocno zabrudzonego aparatu słuchowego na gwarancji pobierana jest opłata <strong>od 20 zł</strong>.</p>
               </section>
 
               <section class="loan-doc-section">
@@ -3935,26 +3980,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261215-3"></script>
-    <script src="data-layer.js?v=20261215-3"></script>
-    <script src="sync-layer.js?v=20261215-3"></script>
-    <script src="traffic-meter.js?v=20261215-3"></script>
-    <script src="repair-returns.js?v=20261215-3"></script>
-    <script src="offline-vault.js?v=20261215-3"></script>
-    <script src="offline-forms.js?v=20261215-3"></script>
-    <script src="stock-audit.js?v=20261215-3"></script>
-    <script src="complaint-shipping.js?v=20261215-3"></script>
-    <script src="vacation-attendance.js?v=20261215-3"></script>
-    <script src="tasks.js?v=20261215-3"></script>
-    <script src="client-journey.js?v=20261215-3"></script>
-    <script src="statistics.js?v=20261215-3"></script>
-    <script src="clients.js?v=20261215-3"></script>
-    <script src="tinnitus-forms.js?v=20261215-3"></script>
-    <script src="care-form.js?v=20261215-3"></script>
-    <script src="accessory-catalog.js?v=20261215-3"></script>
-    <script src="repair-catalog.js?v=20261215-3"></script>
-    <script src="wsa-repair-groups.js?v=20261215-3"></script>
-    <script src="mail-merge.js?v=20261215-3"></script>
-  <script src="app.js?v=20261215-3"></script>
+    <script src="supabase-config.js?v=20261215-4"></script>
+    <script src="data-layer.js?v=20261215-4"></script>
+    <script src="sync-layer.js?v=20261215-4"></script>
+    <script src="traffic-meter.js?v=20261215-4"></script>
+    <script src="repair-returns.js?v=20261215-4"></script>
+    <script src="offline-vault.js?v=20261215-4"></script>
+    <script src="offline-forms.js?v=20261215-4"></script>
+    <script src="stock-audit.js?v=20261215-4"></script>
+    <script src="complaint-shipping.js?v=20261215-4"></script>
+    <script src="vacation-attendance.js?v=20261215-4"></script>
+    <script src="tasks.js?v=20261215-4"></script>
+    <script src="client-journey.js?v=20261215-4"></script>
+    <script src="statistics.js?v=20261215-4"></script>
+    <script src="clients.js?v=20261215-4"></script>
+    <script src="tinnitus-forms.js?v=20261215-4"></script>
+    <script src="care-form.js?v=20261215-4"></script>
+    <script src="accessory-catalog.js?v=20261215-4"></script>
+    <script src="repair-catalog.js?v=20261215-4"></script>
+    <script src="wsa-repair-groups.js?v=20261215-4"></script>
+    <script src="mail-merge.js?v=20261215-4"></script>
+  <script src="app.js?v=20261215-4"></script>
   </body>
 </html>

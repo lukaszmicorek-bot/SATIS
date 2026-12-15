@@ -36,6 +36,7 @@ function setup(kind) {
     selectedPricingOfferAllItems: () => snapshot.items.map(record => ({record})), normalizePricingPrice: value => value,
     pricingOfferPriceInput: () => null,
     validateDocumentPhoneForAction: () => true,
+    validateComplaintProcedureForAction: () => true,
     requireDocumentCustomerName: () => true, pricingOrderItemsMissingRequiredSide: () => false,
     pricingOrderPaymentSummary: () => ({ invalid: false, tooHigh: false }),
     pricingOrderRepairRecord: r => r, repairDocumentDuplicate: () => null, currentWorkstationName: () => 'Test',
@@ -81,7 +82,7 @@ function setup(kind) {
   for (const name of ['requireInitialDataReady', 'requireSupabaseTableReady', 'upsertSupabaseRecord', 'validatePricingOfferForAction', 'validatePricingOrderDetails', 'documentDraftId', 'bindDocumentDraft', 'beginDocumentSave', 'endDocumentSave', 'refreshDocumentHistoryForSave',
     'refreshDocumentNextNumber', 'documentNextSequence', 'validateDocumentNumberForSave', 'confirmNearbyDocumentSave', 'nearbyServiceEntries', 'nearbyEntryMatches', 'loanContractNumberParts', 'canonicalLoanContractNumber',
     'monthlyDocumentNumber', 'monthlyComplaintNumber', 'nextPricingOrderNumber', 'nextPricingComplaintNumber',
-    'pricingOfferSnapshotKey', 'pricingOrderSemanticKey', 'pricingComplaintSemanticKey', 'pricingComplaintsShareIntake',
+    'pricingOfferSnapshotKey', 'pricingOrderSemanticKey', 'pricingComplaintSemanticKey', 'pricingComplaintsShareIntake', 'normalizeComplaintProcedure',
     'persistPricingOfferHistoryEntry', 'persistPricingOrderHistoryEntry', 'persistPricingComplaintHistoryEntry',
     'saveCurrentPricingOfferToHistory', 'saveCurrentPricingOrderToHistory', 'saveCurrentPricingComplaintToHistory']) vm.runInContext(extract(name), c);
   const title = kind[0].toUpperCase() + kind.slice(1);
@@ -141,6 +142,16 @@ test('Complaint rejects same serial on same day even with changed name or anothe
   t.snapshot.number = '2/09/2026'; t.snapshot.customer = 'Inna Pisownia';
   assert.equal(await t.save(), null);
   assert.match(t.alerts.at(-1), /seryjny/);
+});
+test('Complaint procedure retains an explicit demand but does not infer a basis for a legacy record', () => {
+  const { c } = setup('complaint');
+  const data = { mode: 'NONCONFORMITY', demand: 'REPLACEMENT', filedDate: '2026-09-02', responseMethod: 'EMAIL', responseEmail: 'klient@example.invalid' };
+  assert.equal(c.normalizeComplaintProcedure().mode, '');
+  assert.equal(c.normalizeComplaintProcedure({ mode: 'WARRANTY', demand: 'OTHER' }).demand, 'OTHER');
+  for (const [key, value] of Object.entries(data)) assert.equal(c.normalizeComplaintProcedure(data)[key], value);
+  assert.equal(c.normalizeComplaintProcedure({ ...data, responseMethod: 'PAPER' }).responseEmail, '');
+  const paid = c.normalizeComplaintProcedure({ ...data, mode: 'PAID' });
+  for (const key of ['demand', 'filedDate', 'responseMethod', 'responseEmail']) assert.equal(paid[key], '');
 });
 test('Number checks canonicalize leading zeros, reject wrong periods and gaps, preserve existing numbers', () => {
   const { c } = setup('order');

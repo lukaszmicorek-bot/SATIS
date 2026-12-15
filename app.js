@@ -867,6 +867,10 @@ const complaintSerialInput2 = document.querySelector("#complaintSerialInput2");
 const complaintPurchaseDocumentInput2 = document.querySelector("#complaintPurchaseDocumentInput2");
 const complaintPurchaseDateInput2 = document.querySelector("#complaintPurchaseDateInput2");
 const complaintRequestInput = document.querySelector("#complaintRequestInput");
+const complaintProcedureInputs = Object.fromEntries(Object.entries({
+  mode: "complaintProcedureMode", demand: "complaintConsumerDemand", filedDate: "complaintFiledDate",
+  responseMethod: "complaintResponseMethod", responseEmail: "complaintResponseEmail", demandNotes: "complaintDemandNotes"
+}).map(([key, id]) => [key, document.getElementById(id)]));
 const complaintRepairCostField = document.querySelector("#complaintRepairCostField");
 const complaintRepairCostInput = document.querySelector("#complaintRepairCostInput");
 const complaintDefectInput = document.querySelector("#complaintDefectInput");
@@ -5864,7 +5868,7 @@ function normalizeRepairRecordForUse(record) {
   normalizedRecord.serialNumber = normalizeSerialNumber(normalizedRecord.serialNumber);
   normalizedRecord.serialNumber2 = normalizeSerialNumber(normalizedRecord.serialNumber2);
   const storedServiceCost = normalizedRecord.serviceCost ?? normalizedRecord.repairCost ?? normalizedRecord.cost ?? "";
-  normalizedRecord.serviceCost = (
+  normalizedRecord.serviceCost = !["NONCONFORMITY", "WARRANTY", "UNSPECIFIED"].includes(normalizedRecord.sourceComplaintMode) && (
     normalizedRecord.category === "NAPRAWA POGWARANCYJNA" ||
     normalizedRecord.category === "ZAMÓWIENIE" ||
     String(normalizedRecord.category || "").startsWith("WKŁADKA")
@@ -10923,8 +10927,6 @@ function setupUnifiedDocumentLayout() {
     title(grid, "Klient", label(nameId));
   }
   const complaintEditor = pricingComplaintView.querySelector(".complaint-editor");
-  label("complaintRequestInput").querySelector("span").textContent = "Domyślny rodzaj naprawy";
-  label("complaintRepairCostInput").querySelector("span").textContent = "Łączny koszt napraw";
   const detailsFields = new Map();
   pricingComplaintView.querySelectorAll("[data-complaint-product-card]").forEach(card => {
     const slot = Number(card.dataset.complaintProductCard);
@@ -13356,7 +13358,11 @@ function showPricingHistoryPreview(kind, entry) {
     appendPricingHistoryPreviewField(summary, "Data", formatDate(saved.date));
     appendPricingHistoryPreviewField(summary, "Telefon", saved.phone);
     appendPricingHistoryPreviewField(summary, "Miejsce", pricingHistoryEntryLocationValue(saved, "complaint"));
-    appendPricingHistoryPreviewField(summary, "Żądanie", pricingComplaintRequestLabel(saved.request));
+    appendPricingHistoryPreviewField(summary, "Tryb zgłoszenia", complaintProcedureModeLabel(saved.procedure.mode) || "Nie określono");
+    if (saved.procedure.filedDate) appendPricingHistoryPreviewField(summary, "Data otrzymania reklamacji", formatDate(saved.procedure.filedDate));
+    if (saved.procedure.demand) appendPricingHistoryPreviewField(summary, "Żądanie klienta", complaintConsumerDemandText(saved.procedure));
+    if (saved.procedure.responseMethod) appendPricingHistoryPreviewField(summary, "Sposób przekazania odpowiedzi",
+      [complaintResponseMethodLabel(saved.procedure.responseMethod), saved.procedure.responseEmail].filter(Boolean).join(" · "));
     if (saved.repairCost !== "") appendPricingHistoryPreviewField(summary, "Koszt naprawy", formatServiceCost(saved.repairCost));
     appendPricingHistoryPreviewField(summary, "Co zgłasza klient", saved.defect);
     if (saved.intakeCondition) appendPricingHistoryPreviewField(summary, "Stan i wyposażenie przy przyjęciu", saved.intakeCondition)
@@ -13556,6 +13562,7 @@ function restorePricingComplaintFromHistory(entry) {
     complaintRequestInput.value = saved.request;
     complaintRequestInput.dataset.userChanged = "1";
   }
+  restoreComplaintProcedure(saved.procedure);
   if (complaintRepairCostInput) {
     complaintRepairCostInput.value = saved.repairCost === "" ? "" : formatPricingAmount(saved.repairCost, " ");
   }
@@ -17100,11 +17107,19 @@ function pricingComplaintRepairRecord(entry) {
   if (!normalizedEntry) return null;
   const items = normalizePricingComplaintItems(normalizedEntry);
   const sourceTag = repairDocumentSourceTag("COMPLAINT", normalizedEntry.number);
+  const { mode, demand, filedDate, responseMethod } = normalizedEntry.procedure;
+  const category = mode === "WARRANTY" ? "NAPRAWA GWARANCYJNA"
+    : mode === "PAID" || items.some(item => item.request === "NAPRAWA POGWARANCYJNA")
+      ? "NAPRAWA POGWARANCYJNA" : normalizedEntry.request;
   const itemLines = items.map(pricingComplaintRepairItemLine).filter(Boolean);
   const sourceDocumentSummary = joinTransferNotes(
     sourceTag,
     normalizedEntry.phone ? `Telefon: ${normalizedEntry.phone}` : "",
-    `Żądanie: ${pricingComplaintRequestLabel(normalizedEntry.request)}`,
+    mode ? `Tryb zgłoszenia: ${complaintProcedureModeLabel(mode)}` : "",
+    demand ? `Żądanie klienta: ${complaintConsumerDemandText(normalizedEntry.procedure)}` : "",
+    filedDate ? `Data otrzymania reklamacji: ${formatDate(filedDate)}` : "",
+    responseMethod ? `Sposób przekazania odpowiedzi: ${complaintResponseMethodLabel(responseMethod)}` : "",
+    `Rodzaj naprawy w Serwisie: ${pricingComplaintRequestLabel(category)}`,
     normalizedEntry.repairCost !== "" ? `Koszt naprawy: ${formatServiceCost(normalizedEntry.repairCost)}` : "",
     itemLines.length ? "Pozycje:" : "",
     ...itemLines,
@@ -17117,10 +17132,11 @@ function pricingComplaintRepairRecord(entry) {
   return normalizeRepairRecordForUse({
     id: makeId(),
     sourceDocumentType: "COMPLAINT",
+    sourceComplaintMode: mode,
     sourceDocumentId: normalizedEntry.id,
     sourceDocumentNumber: normalizedEntry.number,
     receivedDate: isoDateForSave(normalizedEntry.date) || todayInputValue(),
-    category: items.some(item => item.request === "NAPRAWA POGWARANCYJNA") ? "NAPRAWA POGWARANCYJNA" : normalizePricingComplaintRequest(normalizedEntry.request),
+    category,
     location: documentLocationToRepairLocation(normalizedEntry.location),
     customerName: normalizedEntry.customer,
     phone: normalizedEntry.phone,
@@ -17155,6 +17171,7 @@ function mergeDocumentRepairRecord(existingRecord, incomingRecord) {
       })
     } : {}),
     sourceDocumentType: incomingRecord.sourceDocumentType || existingRecord.sourceDocumentType,
+    ...(incomingRecord.sourceDocumentType === "COMPLAINT" ? { sourceComplaintMode: incomingRecord.sourceComplaintMode } : {}),
     sourceDocumentId: incomingRecord.sourceDocumentId || existingRecord.sourceDocumentId,
     sourceDocumentNumber: incomingRecord.sourceDocumentNumber || existingRecord.sourceDocumentNumber,
     receivedDate: incomingRecord.receivedDate,
@@ -17806,6 +17823,68 @@ function normalizePricingComplaintRequest(value) {
   return PRICING_COMPLAINT_REQUESTS.includes(normalizedRequest) ? normalizedRequest : PRICING_COMPLAINT_REQUESTS[0];
 }
 
+function complaintProcedureModeLabel(mode) {
+  return { NONCONFORMITY: "Niezgodność towaru z umową", WARRANTY: "Gwarancja",
+    PAID: "Odpłatny serwis", UNSPECIFIED: "Nie określono" }[mode] || "";
+}
+
+function complaintConsumerDemandText({ demand, demandNotes } = {}) {
+  const label = { REPAIR: "Naprawa", REPLACEMENT: "Wymiana", REDUCTION: "Obniżenie ceny",
+    WITHDRAWAL: "Odstąpienie od umowy", OTHER: "Inne żądanie", UNSTATED: "Nie podano żądania" }[demand];
+  return [label, demandNotes].filter(Boolean).join(" · ");
+}
+
+function complaintResponseMethodLabel(method) {
+  return { PAPER: "Na papierze", EMAIL: "E-mailem" }[method] || "";
+}
+
+function normalizeComplaintProcedure(value) {
+  const mode = ["NONCONFORMITY", "WARRANTY", "PAID", "UNSPECIFIED"].includes(value?.mode) ? value.mode : "";
+  const isClaim = Boolean(mode && mode !== "PAID");
+  const demand = isClaim && ["REPAIR", "REPLACEMENT", "REDUCTION", "WITHDRAWAL", "OTHER", "UNSTATED"].includes(value?.demand) ? value.demand : "";
+  const responseMethod = isClaim && ["PAPER", "EMAIL"].includes(value?.responseMethod) ? value.responseMethod : "";
+  return {
+    mode, demand, responseMethod,
+    filedDate: isClaim ? isoDateForSave(value?.filedDate) : "",
+    responseEmail: responseMethod === "EMAIL" ? normalizeLoanHistoryText(value?.responseEmail).slice(0, 254) : "",
+    demandNotes: demand ? normalizeLoanHistoryText(value?.demandNotes).slice(0, 1000) : ""
+  };
+}
+
+function currentComplaintProcedure() {
+  const data = Object.fromEntries(Object.entries(complaintProcedureInputs).map(([key, input]) => [key, complaintInputValue(input)]));
+  if (!data.filedDate) data.filedDate = complaintInputValue(complaintDateInput);
+  return normalizeComplaintProcedure(data);
+}
+
+function restoreComplaintProcedure(value) {
+  const saved = normalizeComplaintProcedure(value);
+  for (const [key, input] of Object.entries(complaintProcedureInputs)) {
+    if (!input) continue;
+    if (key === "filedDate") setDateInputValue(input, saved.filedDate);
+    else input.value = saved[key];
+  }
+}
+
+function validateComplaintProcedureForAction() {
+  const { mode, demand, filedDate, responseMethod, responseEmail, demandNotes } = currentComplaintProcedure();
+  const reject = (key, message) => {
+    alert(message);
+    complaintProcedureInputs[key]?.focus();
+    return false;
+  };
+  if (!mode) return Boolean(documentDraftIdentities.get("complaint")?.saved) ||
+    reject("mode", "Zapisz tryb wybrany przez klienta. Gdy klient go nie określił, wybierz „Nie określono”.");
+  if (mode === "PAID") return true;
+  if (!demand && mode !== "UNSPECIFIED") return reject("demand", "Zapisz żądanie klienta albo wybierz „Nie podano żądania”.");
+  if (demand === "OTHER" && !demandNotes) return reject("demandNotes", "Opisz żądanie klienta.");
+  if (!filedDate || filedDate > todayInputValue()) return reject("filedDate", "Wpisz poprawną datę otrzymania reklamacji. Data nie może być przyszła.");
+  if (responseMethod === "EMAIL" && responseEmail && !complaintProcedureInputs.responseEmail.checkValidity()) {
+    return reject("responseEmail", "Sprawdź adres e-mail do odpowiedzi.");
+  }
+  return true;
+}
+
 function pricingComplaintRequestTone(value) {
   const request = normalizePricingComplaintRequest(value);
   if (request === "NAPRAWA GWARANCYJNA") return "warranty";
@@ -17927,6 +18006,9 @@ function pricingComplaintHistoryEntryHasContent(entry) {
 function normalizePricingComplaintHistoryEntry(entry) {
   if (!entry || typeof entry !== "object") return null;
   const savedAt = normalizeLoanHistoryText(entry.savedAt || entry.updatedAt || entry.createdAt || new Date().toISOString());
+  const procedure = normalizeComplaintProcedure(entry.procedure);
+  const items = normalizePricingComplaintItems(entry);
+  const request = normalizePricingComplaintRequest(entry.request);
   const normalizedEntry = {
     id: normalizeLoanHistoryText(entry.id || makeId()),
     createdAt: normalizeLoanHistoryText(entry.createdAt || savedAt),
@@ -17938,9 +18020,8 @@ function normalizePricingComplaintHistoryEntry(entry) {
     customer: titleCaseName(entry.customer || ""),
     phone: normalizeLoanHistoryText(entry.phone),
     location: normalizeLoanHistoryText(entry.location) ? normalizeDocumentLocationValue(entry.location) : "",
-    items: normalizePricingComplaintItems(entry),
-    request: normalizePricingComplaintRequest(entry.request),
-    repairCost: (normalizePricingComplaintRequest(entry.request) === "NAPRAWA POGWARANCYJNA" || normalizePricingComplaintItems(entry).some(item => item.request === "NAPRAWA POGWARANCYJNA"))
+    items, request, procedure,
+    repairCost: (procedure.mode === "PAID" || (!procedure.mode && (request === "NAPRAWA POGWARANCYJNA" || items.some(item => item.request === "NAPRAWA POGWARANCYJNA"))))
       ? normalizeServiceCost(entry.repairCost ?? entry.serviceCost ?? entry.cost)
       : "",
     defect: normalizeLoanHistoryText(entry.defect),
@@ -18222,6 +18303,7 @@ function currentPricingComplaintSnapshot() {
     purchaseDocument: firstItem.purchaseDocument,
     purchaseDate: firstItem.purchaseDate,
     request: normalizePricingComplaintRequest(complaintInputValue(complaintRequestInput)),
+    procedure: currentComplaintProcedure(),
     repairCost: normalizeServiceCost(complaintInputValue(complaintRepairCostInput)),
     defect: complaintInputValue(complaintDefectInput),
     intakeCondition: complaintInputValue(complaintIntakeConditionInput),
@@ -18272,6 +18354,7 @@ async function saveCurrentPricingComplaintToHistory({ silent = false } = {}) {
   if (typeof offlineForms !== "undefined" && offlineForms?.active()) return offlineForms.save("complaint");
   if (!validateDocumentPhoneForAction("complaint")) return null;
   if (!requireDocumentCustomerName(complaintCustomerInput)) return null;
+  if (!validateComplaintProcedureForAction()) return null;
   if (!beginDocumentSave("complaint")) return null;
   try {
     await refreshDocumentHistoryForSave("complaint");
@@ -18334,12 +18417,12 @@ function setComplaintOutput(name, value) {
   });
 }
 
-function syncComplaintRepairCostVisibility(request = complaintInputValue(complaintRequestInput)) {
-  const visible = normalizePricingComplaintRequest(request) === "NAPRAWA POGWARANCYJNA";
+function syncComplaintRepairCostVisibility(procedure) {
+  const visible = procedure.mode === "PAID";
   if (complaintRepairCostField) complaintRepairCostField.hidden = !visible;
   document.querySelector(".complaint-form-grid")?.classList.toggle("has-repair-cost", visible);
   document.querySelectorAll("[data-complaint-cost-output]").forEach((element) => {
-    element.hidden = !visible;
+    element.hidden = !visible || normalizeServiceCost(complaintInputValue(complaintRepairCostInput)) === "";
   });
   return visible;
 }
@@ -18472,7 +18555,7 @@ function complaintSuggestedRequestForItems(items) {
 }
 
 function syncComplaintRequestFromWarranty(items = complaintFormItems()) {
-  if (!complaintRequestInput || complaintRequestInput.dataset.userChanged === "1") return false;
+  if (!complaintRequestInput || complaintRequestInput.dataset.userChanged === "1" || complaintInputValue(complaintProcedureInputs.mode)) return false;
   const suggestion = complaintSuggestedRequestForItems(items);
   if (!suggestion || complaintRequestInput.value === suggestion) return false;
   complaintRequestInput.value = suggestion;
@@ -18725,10 +18808,17 @@ function renderPricingComplaintProducts(items) {
     appendOfferCell(row, String(index + 1), "complaint-products-lp");
     appendOfferCell(row, pricingComplaintProductTypeLabel(item.productType));
     const productCell = appendOfferCell(row, item.productName);
-    if (item.request || item.defect) {
+    if (item.request) {
+      const requestDetail = document.createElement("small");
+      requestDetail.className = "complaint-product-detail";
+      requestDetail.dataset.internalOnly = "";
+      requestDetail.textContent = pricingComplaintRequestLabel(item.request);
+      productCell.append(requestDetail);
+    }
+    if (item.defect) {
       const detail = document.createElement("small");
       detail.className = "complaint-product-detail";
-      detail.textContent = [item.request ? pricingComplaintRequestLabel(item.request) : "", item.defect].filter(Boolean).join(" · ");
+      detail.textContent = item.defect;
       productCell.append(detail);
     }
     appendOfferCell(row, item.serial, "complaint-products-serial");
@@ -18788,7 +18878,18 @@ function renderPricingComplaint() {
   updateComplaintWarrantyHints(complaintFormItems({ includeBlank: true }));
   const request = normalizePricingComplaintRequest(complaintInputValue(complaintRequestInput));
   updatePricingComplaintRequestTone(request);
-  const showsRepairCost = syncComplaintRepairCostVisibility(items.some(item => item.request === "NAPRAWA POGWARANCYJNA") ? "NAPRAWA POGWARANCYJNA" : request);
+  const procedure = currentComplaintProcedure();
+  const showClaimFields = Boolean(procedure.mode && procedure.mode !== "PAID");
+  const editorFields = { claim: showClaimFields, email: procedure.responseMethod === "EMAIL", nonconformity: procedure.mode === "NONCONFORMITY" };
+  pricingComplaintView.querySelectorAll("[data-complaint-procedure-field]").forEach(field => {
+    field.hidden = !editorFields[field.dataset.complaintProcedureField];
+  });
+  const printFields = { mode: procedure.mode, date: procedure.filedDate, demand: procedure.demand, response: procedure.responseMethod };
+  pricingComplaintView.querySelector("[data-complaint-procedure-print-group]").hidden = !procedure.mode;
+  pricingComplaintView.querySelectorAll("[data-complaint-procedure-print]").forEach(field => {
+    field.hidden = !printFields[field.dataset.complaintProcedurePrint];
+  });
+  const showsRepairCost = syncComplaintRepairCostVisibility(procedure);
   const firstItem = items[0] || normalizePricingComplaintItem({
     productType: complaintInputValue(complaintProductTypeInput),
     productName: selectedComplaintProductName()
@@ -18801,7 +18902,10 @@ function renderPricingComplaint() {
   setComplaintOutput("location", normalizeDocumentLocationValue(complaintInputValue(complaintLocationInput)));
   setComplaintOutput("customer", customer);
   setComplaintOutput("phone", complaintInputValue(complaintPhoneInput));
-  setComplaintOutput("request", pricingComplaintRequestLabel(request));
+  setComplaintOutput("procedureMode", complaintProcedureModeLabel(procedure.mode));
+  setComplaintOutput("filedDate", formatDate(procedure.filedDate));
+  setComplaintOutput("consumerDemand", complaintConsumerDemandText(procedure));
+  setComplaintOutput("responseMethod", complaintResponseMethodLabel(procedure.responseMethod));
   setComplaintOutput("repairCost", showsRepairCost
     ? formatServiceCost(normalizeServiceCost(complaintInputValue(complaintRepairCostInput)))
     : "");
@@ -18845,6 +18949,7 @@ function resetPricingComplaintForm() {
   if (documentSaveLocks.has("complaint")) return;
   if (typeof complaintShippingModule !== "undefined") complaintShippingModule?.reset();
   documentDraftIdentities.delete("complaint");
+  restoreComplaintProcedure();
   if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = false;
   setDocumentCustomerNameValidity(complaintCustomerInput, true);
   [
@@ -27071,6 +27176,7 @@ function openRepairDialog(record = null) {
   repairForm.dataset.draftId = crypto.randomUUID();
   setPrimarySaveHighlight(saveRepairBtn, false);
   repairForm.reset();
+  repairForm.dataset.complaintMode = record?.sourceComplaintMode || "";
   if (repairPickupLoanReminder) {
     repairPickupLoanReminder.hidden = true;
     repairPickupLoanReminder.replaceChildren();
@@ -27689,6 +27795,7 @@ function suggestedPhonakRepairCost(deviceName) {
 
 function syncRepairServiceCostSuggestion() {
   if (!repairServiceCostInput) return;
+  if (["NONCONFORMITY", "WARRANTY", "UNSPECIFIED"].includes(document.querySelector("#repairForm")?.dataset.complaintMode)) return;
   const category = normalizeRepairCategory(document.querySelector("#repairCategory")?.value);
   const model = document.querySelector("#repairDeviceName")?.value;
   const match = category === "NAPRAWA POGWARANCYJNA" && typeof window !== "undefined"
@@ -27722,7 +27829,8 @@ function markRepairServiceCostManualChange() {
 
 function syncRepairServiceCostField() {
   if (!repairServiceCostField || !repairServiceCostInput || !repairServiceCostLabelElement) return;
-  const label = repairServiceCostLabel(document.querySelector("#repairCategory")?.value);
+  const noCharge = ["NONCONFORMITY", "WARRANTY", "UNSPECIFIED"].includes(document.querySelector("#repairForm")?.dataset.complaintMode);
+  const label = noCharge ? "" : repairServiceCostLabel(document.querySelector("#repairCategory")?.value);
   repairServiceCostField.hidden = !label;
   repairServiceCostInput.disabled = !label;
   repairServiceCostLabelElement.textContent = label || "Koszt";
@@ -27864,7 +27972,8 @@ function repairFormRecord() {
   data.serialNumber2 = normalizeSerialNumber(data.serialNumber2);
   data.category = normalizeRepairCategory(data.category);
   data.location = normalizeRepairLocation(data.location);
-  data.serviceCost = repairServiceCostLabel(data.category) ? normalizeServiceCost(data.serviceCost) : "";
+  data.serviceCost = !["NONCONFORMITY", "WARRANTY", "UNSPECIFIED"].includes(repairForm.dataset.complaintMode)
+    && repairServiceCostLabel(data.category) ? normalizeServiceCost(data.serviceCost) : "";
   data.status = statusFromRepairDates(data);
   data.notes = correctPolishNotes(data.notes);
   const orderItems = readRepairOrderItems();
@@ -31131,6 +31240,18 @@ complaintDateInput?.addEventListener("change", () => {
   input?.addEventListener("change", renderPricingComplaint);
 });
 complaintMechanicalDamageInput?.addEventListener("change", renderPricingComplaint);
+Object.values(complaintProcedureInputs).forEach(input => {
+  input?.addEventListener("input", renderPricingComplaint);
+  input?.addEventListener("change", renderPricingComplaint);
+});
+complaintProcedureInputs.mode?.addEventListener("change", () => {
+  const { mode } = currentComplaintProcedure();
+  if (mode === "PAID" || mode === "WARRANTY") {
+    complaintRequestInput.value = mode === "PAID" ? "NAPRAWA POGWARANCYJNA" : "NAPRAWA GWARANCYJNA";
+    complaintRequestInput.dataset.userChanged = "1";
+    renderPricingComplaint();
+  }
+});
 complaintCustomerInput?.addEventListener("input", (event) => {
   event.target.value = titleCaseNameInput(event.target.value);
   updateComplaintCustomerDevicePicker([]);
@@ -32213,9 +32334,12 @@ if (window.SatisOfflineForms && hasSupabaseSettings) {
       const phoneId = {order: "orderPhoneInput", complaint: "complaintPhoneInput", rodo: "rodoPhoneInput"}[kind];
       if (phoneId && !validatePersonalFormPhone(document.getElementById(phoneId), true)) return false;
       if (kind === "order") return validatePricingOrderDetails(currentPricingOrderSnapshot().items);
-      if (kind === "complaint" && !normalizePricingComplaintHistoryEntry(currentPricingComplaintSnapshot())) {
-        alert("Uzupełnij produkt albo opis reklamacji.");
-        return false;
+      if (kind === "complaint") {
+        if (!validateComplaintProcedureForAction()) return false;
+        if (!normalizePricingComplaintHistoryEntry(currentPricingComplaintSnapshot())) {
+          alert("Uzupełnij produkt albo opis reklamacji.");
+          return false;
+        }
       }
       if (kind === "rodo") { updateRodoFromPesel(); return document.getElementById("rodoPeselInput").reportValidity() && validateRodoGuardian(); }
       return true;
@@ -32223,6 +32347,7 @@ if (window.SatisOfflineForms && hasSupabaseSettings) {
     renderApp: () => render(),
     clearForms() {
       if (offerGeneralInput) offerGeneralInput.checked = false;
+      restoreComplaintProcedure();
       if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = false;
       pricingGeneralOfferSavedRanges = null;
       pricingGeneralOfferSavedPeriod = "";

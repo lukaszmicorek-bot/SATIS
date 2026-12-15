@@ -6521,6 +6521,26 @@ h2 {
 .complaint-intake-reminder { padding: 7px 10px; border-inline-start: 3px solid #c6a657; background: #fff7e2; color: #604615; }
 .complaint-intake-sources { font-size: 12px; }
 .complaint-intake-sources a { color: #006c70; }
+.complaint-procedure-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-top: 1px solid #dbe5e7;
+}
+.complaint-procedure-fields legend { padding-inline-end: 8px; color: #003f5a; font-size: 13px; font-weight: 750; }
+.complaint-procedure-fields label, .complaint-procedure-fields :is(input, select, textarea) { min-width: 0; width: 100%; }
+.complaint-procedure-detail { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.loan-doc-grid.complaint-procedure-print-grid { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 6px; }
+@media screen and (max-width: 600px) {
+  .complaint-procedure-fields, .loan-doc-grid.complaint-procedure-print-grid { grid-template-columns: minmax(0, 1fr); }
+}
+@media print {
+  body.pricing-complaint-print > .two-month-picker { display: none !important; }
+}
 .complaint-intake-damage { display: grid; gap: 7px; }
 .complaint-intake-damage .complaint-intake-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; }
 .complaint-intake-toggle input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: #966046; }
