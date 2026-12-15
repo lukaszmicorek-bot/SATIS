@@ -143,6 +143,65 @@ test('Complaint rejects same serial on same day even with changed name or anothe
   assert.equal(await t.save(), null);
   assert.match(t.alerts.at(-1), /seryjny/);
 });
+test('A standalone charger is a complaint item even before its model or serial is known', async () => {
+  const t = setup('complaint');
+  Object.assign(t.c, {
+    PRICING_COMPLAINT_PRODUCT_TYPES: ['APARAT SŁUCHOWY', 'ŁADOWARKA'],
+    PRICING_COMPLAINT_REQUESTS: ['NAPRAWA GWARANCYJNA', 'NAPRAWA POGWARANCYJNA'],
+    normalizeComplaintDocumentNumber: value => value,
+    normalizeDocumentLocationValue: value => value,
+    titleCaseName: value => value
+  });
+  for (const name of ['normalizePricingComplaintProductType', 'normalizePricingComplaintRequest', 'normalizePricingComplaintItem',
+    'pricingComplaintItemHasContent', 'normalizePricingComplaintItems', 'pricingComplaintHistoryEntryHasContent',
+    'normalizePricingComplaintHistoryEntry', 'pricingComplaintProductTypeLabel', 'pricingComplaintRepairDeviceName']) {
+    vm.runInContext(extract(name), t.c);
+  }
+  Object.assign(t.snapshot, { procedure: { mode: 'WARRANTY', demand: 'REPAIR' }, items: [{ productType: 'ŁADOWARKA' }, { productType: 'APARAT SŁUCHOWY' }] });
+  const saved = await t.save();
+  assert.ok(saved);
+  assert.equal(saved.items.length, 1);
+  assert.equal(saved.items[0].productType, 'ŁADOWARKA');
+  assert.equal(t.remote[0].items[0].productType, 'ŁADOWARKA');
+  assert.equal(t.c.pricingComplaintRepairDeviceName(saved.items), 'Ładowarka');
+});
+
+test('Customer lookup suggests purchases but does not insert hearing aids into a charger complaint', () => {
+  const purchases = [{ deviceName: 'Model A' }, { deviceName: 'Model B' }];
+  const c = vm.createContext({
+    complaintCustomerInput: { value: 'Osoba Testowa' }, titleCaseName: value => value,
+    complaintInputValue: input => input.value, complaintDeviceMatchesForCustomer: () => purchases,
+    complaintFormItems: () => [{ productType: 'ŁADOWARKA' }],
+    updateComplaintCustomerDevicePicker: items => assert.equal(items, purchases),
+    updateComplaintCustomerMatchHint: count => assert.equal(count, 2),
+    setComplaintSecondItemVisible: () => assert.fail('must not add purchased devices'),
+    renderPricingComplaint() {}
+  });
+  vm.runInContext(extract('syncPricingComplaintFromCustomer'), c);
+  assert.equal(c.syncPricingComplaintFromCustomer(), true);
+});
+
+test('Switching an autofilled hearing aid to a charger clears its details without adding a second charger', () => {
+  const field = (value, autofilled = false) => ({ value, dataset: autofilled ? { complaintAutofilled: '1' } : {} });
+  const item = { productType: field('ŁADOWARKA'), productName: field('Model aparatu', true), serial: field('AID123', true),
+    purchaseDocument: field('FS 1', true), purchaseDate: field('2026-09-01', true) };
+  const blank = { productType: field('APARAT SŁUCHOWY') };
+  const c = vm.createContext({
+    PRICING_COMPLAINT_PRODUCT_TYPES: ['APARAT SŁUCHOWY', 'ŁADOWARKA'],
+    normalizePricingComplaintProductType: value => value,
+    serialAccessoryKind: () => '', setDateInputValue: (input, value) => { input.value = value; },
+    complaintItemInputs: slot => slot === 1 ? item : blank, complaintFormItem: () => ({}),
+    pricingComplaintItemHasContent: () => false, document: { querySelector: () => ({ hidden: true }) },
+    setComplaintItemVisible: slot => assert.equal(slot, 2), markAgreementDraftDirty() {}, renderPricingComplaint() {}
+  });
+  vm.runInContext(extract('syncComplaintProductNameForType'), c);
+  vm.runInContext(extract('addPricingComplaintItem'), c);
+  c.syncComplaintProductNameForType(1);
+  assert.deepEqual(Object.values(item).map(input => input.value), ['ŁADOWARKA', '', '', '', '']);
+  c.addPricingComplaintItem();
+  assert.equal(blank.productType.value, 'APARAT SŁUCHOWY');
+});
+
 test('Complaint procedure retains an explicit demand but does not infer a basis for a legacy record', () => {
   const { c } = setup('complaint');
   const data = { mode: 'NONCONFORMITY', demand: 'REPLACEMENT', filedDate: '2026-09-02', responseMethod: 'EMAIL', responseEmail: 'klient@example.invalid' };

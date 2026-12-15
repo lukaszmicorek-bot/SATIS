@@ -17964,6 +17964,7 @@ function normalizePricingComplaintItem(item = {}) {
 function pricingComplaintItemHasContent(item = {}) {
   const normalizedItem = normalizePricingComplaintItem(item);
   return Boolean(
+    normalizedItem.productType === "ŁADOWARKA" ||
     normalizedItem.productName ||
     normalizedItem.serial ||
     normalizedItem.purchaseDocument ||
@@ -18248,7 +18249,8 @@ function addPricingComplaintItem() {
   if (!slot) return;
   const inputs = complaintItemInputs(slot);
   if (inputs.productType && !pricingComplaintItemHasContent(complaintFormItem(slot))) {
-    inputs.productType.value = normalizePricingComplaintProductType(complaintItemInputs(slot - 1).productType?.value);
+    const previousType = normalizePricingComplaintProductType(complaintItemInputs(slot - 1).productType?.value);
+    inputs.productType.value = previousType === "ŁADOWARKA" ? PRICING_COMPLAINT_PRODUCT_TYPES[0] : previousType;
   }
   setComplaintItemVisible(slot, true, { focus: true });
   markAgreementDraftDirty("complaint");
@@ -18714,6 +18716,11 @@ function syncPricingComplaintFromCustomer() {
     return false;
   }
   updateComplaintCustomerDevicePicker(matches);
+  if (complaintFormItems().some(item => item.productType === "ŁADOWARKA")) {
+    updateComplaintCustomerMatchHint(matches.length, matches.slice(0, 3));
+    renderPricingComplaint();
+    return true;
+  }
   let changed = false;
   const matchedRows = matches.slice(0, 3);
   if (matchedRows[1]) setComplaintSecondItemVisible(true);
@@ -18937,6 +18944,17 @@ function syncComplaintProductNameForType(slot = 1) {
   const inputs = complaintItemInputs(slot);
   if (!inputs.productName) return;
   const productType = normalizePricingComplaintProductType(inputs.productType?.value);
+  if (productType === "ŁADOWARKA" && inputs.productName.dataset.complaintAutofilled === "1"
+    && serialAccessoryKind(inputs.productName.value) !== "charger") {
+    // Do not carry an automatically selected hearing aid's details into a charger claim.
+    for (const input of [inputs.productName, inputs.serial, inputs.purchaseDocument, inputs.purchaseDate]) {
+      if (input?.dataset.complaintAutofilled !== "1") continue;
+      if (input === inputs.purchaseDate) setDateInputValue(input, "");
+      else input.value = "";
+      delete input.dataset.complaintAutofilled;
+    }
+    if (inputs.serial) delete inputs.serial.dataset.complaintLookupSerial;
+  }
   if (productType === "WKŁADKA USZNA" || productType === "WKŁADKA PRZECIWWODNA") {
     const canAutofill = !complaintInputValue(inputs.productName) || inputs.productName.dataset.complaintAutofilled === "1";
     if (!canAutofill) return;
