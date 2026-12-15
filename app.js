@@ -870,6 +870,8 @@ const complaintRequestInput = document.querySelector("#complaintRequestInput");
 const complaintRepairCostField = document.querySelector("#complaintRepairCostField");
 const complaintRepairCostInput = document.querySelector("#complaintRepairCostInput");
 const complaintDefectInput = document.querySelector("#complaintDefectInput");
+const complaintIntakeConditionInput = document.querySelector("#complaintIntakeConditionInput");
+const complaintIntakeTestInput = document.querySelector("#complaintIntakeTestInput");
 const complaintNotesInput = document.querySelector("#complaintNotesInput");
 const complaintMechanicalDamageInput = document.querySelector("#complaintMechanicalDamageInput");
 const complaintMechanicalDamageNotesInput = document.querySelector("#complaintMechanicalDamageNotesInput");
@@ -10923,7 +10925,6 @@ function setupUnifiedDocumentLayout() {
   const complaintEditor = pricingComplaintView.querySelector(".complaint-editor");
   label("complaintRequestInput").querySelector("span").textContent = "Domyślny rodzaj naprawy";
   label("complaintRepairCostInput").querySelector("span").textContent = "Łączny koszt napraw";
-  label("complaintDefectInput").querySelector("span").textContent = "Wspólny opis zgłoszenia";
   const detailsFields = new Map();
   pricingComplaintView.querySelectorAll("[data-complaint-product-card]").forEach(card => {
     const slot = Number(card.dataset.complaintProductCard);
@@ -13357,11 +13358,15 @@ function showPricingHistoryPreview(kind, entry) {
     appendPricingHistoryPreviewField(summary, "Miejsce", pricingHistoryEntryLocationValue(saved, "complaint"));
     appendPricingHistoryPreviewField(summary, "Żądanie", pricingComplaintRequestLabel(saved.request));
     if (saved.repairCost !== "") appendPricingHistoryPreviewField(summary, "Koszt naprawy", formatServiceCost(saved.repairCost));
-    appendPricingHistoryPreviewField(summary, "Opis", saved.defect);
+    appendPricingHistoryPreviewField(summary, "Co zgłasza klient", saved.defect);
+    if (saved.intakeCondition) appendPricingHistoryPreviewField(summary, "Stan i wyposażenie przy przyjęciu", saved.intakeCondition)
+      .classList.add("pricing-history-preview-notes");
     if (saved.mechanicalDamage) {
       appendPricingHistoryPreviewField(summary, "Uszkodzenia mechaniczne przy przyjęciu", saved.mechanicalDamageNotes || "Stwierdzono")
         .classList.add("pricing-history-preview-notes");
     }
+    if (saved.intakeTestResult) appendPricingHistoryPreviewField(summary, "Wynik testu w gabinecie", saved.intakeTestResult)
+      .classList.add("pricing-history-preview-notes");
     appendPricingHistoryPreviewField(summary, "Uwagi", saved.notes);
     saved.items.forEach((item, index) => {
       const row = document.createElement("p");
@@ -13555,6 +13560,8 @@ function restorePricingComplaintFromHistory(entry) {
     complaintRepairCostInput.value = saved.repairCost === "" ? "" : formatPricingAmount(saved.repairCost, " ");
   }
   if (complaintDefectInput) complaintDefectInput.value = saved.defect;
+  if (complaintIntakeConditionInput) complaintIntakeConditionInput.value = saved.intakeCondition;
+  if (complaintIntakeTestInput) complaintIntakeTestInput.value = saved.intakeTestResult;
   if (complaintNotesInput) complaintNotesInput.value = saved.notes;
   if (complaintMechanicalDamageInput) complaintMechanicalDamageInput.checked = saved.mechanicalDamage;
   if (complaintMechanicalDamageNotesInput) complaintMechanicalDamageNotesInput.value = saved.mechanicalDamageNotes;
@@ -17101,8 +17108,10 @@ function pricingComplaintRepairRecord(entry) {
     normalizedEntry.repairCost !== "" ? `Koszt naprawy: ${formatServiceCost(normalizedEntry.repairCost)}` : "",
     itemLines.length ? "Pozycje:" : "",
     ...itemLines,
-    normalizedEntry.defect ? `Opis wady: ${normalizedEntry.defect}` : "",
+    normalizedEntry.defect ? `Co zgłasza klient: ${normalizedEntry.defect}` : "",
+    normalizedEntry.intakeCondition ? `Stan i wyposażenie przy przyjęciu: ${normalizedEntry.intakeCondition}` : "",
     normalizedEntry.mechanicalDamage ? `Uszkodzenia mechaniczne przy przyjęciu: ${normalizedEntry.mechanicalDamageNotes || "stwierdzono"}` : "",
+    normalizedEntry.intakeTestResult ? `Wynik testu w gabinecie: ${normalizedEntry.intakeTestResult}` : "",
     normalizedEntry.notes ? `Uwagi: ${normalizedEntry.notes}` : ""
   );
   return normalizeRepairRecordForUse({
@@ -17909,6 +17918,8 @@ function pricingComplaintHistoryEntryHasContent(entry) {
     normalizeLoanHistoryText(entry?.phone) ||
     items.length ||
     normalizeLoanHistoryText(entry?.defect) ||
+    normalizeLoanHistoryText(entry?.intakeCondition) ||
+    normalizeLoanHistoryText(entry?.intakeTestResult) ||
     normalizeLoanHistoryText(entry?.notes)
   );
 }
@@ -17933,6 +17944,8 @@ function normalizePricingComplaintHistoryEntry(entry) {
       ? normalizeServiceCost(entry.repairCost ?? entry.serviceCost ?? entry.cost)
       : "",
     defect: normalizeLoanHistoryText(entry.defect),
+    intakeCondition: typeof entry.intakeCondition === "string" ? entry.intakeCondition.trim().slice(0, 1000) : "",
+    intakeTestResult: typeof entry.intakeTestResult === "string" ? entry.intakeTestResult.trim().slice(0, 1000) : "",
     mechanicalDamage: entry.mechanicalDamage === true,
     mechanicalDamageNotes: entry.mechanicalDamage === true && typeof entry.mechanicalDamageNotes === "string"
       ? entry.mechanicalDamageNotes.trim().slice(0, 1000)
@@ -18211,6 +18224,8 @@ function currentPricingComplaintSnapshot() {
     request: normalizePricingComplaintRequest(complaintInputValue(complaintRequestInput)),
     repairCost: normalizeServiceCost(complaintInputValue(complaintRepairCostInput)),
     defect: complaintInputValue(complaintDefectInput),
+    intakeCondition: complaintInputValue(complaintIntakeConditionInput),
+    intakeTestResult: complaintInputValue(complaintIntakeTestInput),
     mechanicalDamage: Boolean(complaintMechanicalDamageInput?.checked),
     mechanicalDamageNotes: complaintMechanicalDamageInput?.checked ? complaintInputValue(complaintMechanicalDamageNotesInput) : "",
     notes: complaintInputValue(complaintNotesInput)
@@ -18796,7 +18811,14 @@ function renderPricingComplaint() {
   setComplaintOutput("purchaseDocument", firstItem.purchaseDocument);
   setComplaintOutput("purchaseDate", formatDate(firstItem.purchaseDate) || firstItem.purchaseDate);
   setComplaintOutput("defect", complaintInputValue(complaintDefectInput));
+  const intakeCondition = complaintInputValue(complaintIntakeConditionInput);
+  const intakeTestResult = complaintInputValue(complaintIntakeTestInput);
   const mechanicalDamage = Boolean(complaintMechanicalDamageInput?.checked);
+  setComplaintOutput("intakeCondition", intakeCondition);
+  setComplaintOutput("intakeTestResult", intakeTestResult);
+  pricingComplaintView.querySelector("[data-complaint-intake-condition-print]").hidden = !intakeCondition && !mechanicalDamage;
+  pricingComplaintView.querySelector("[data-complaint-intake-condition-text]").hidden = !intakeCondition;
+  pricingComplaintView.querySelector("[data-complaint-intake-test-print]").hidden = !intakeTestResult;
   const damageDetails = document.getElementById("complaintMechanicalDamageDetails");
   if (damageDetails) damageDetails.hidden = !mechanicalDamage;
   const damagePrint = document.querySelector("#pricingComplaintPrint [data-complaint-damage-print]");
@@ -18838,6 +18860,8 @@ function resetPricingComplaintForm() {
     complaintPurchaseDateInput2,
     complaintRepairCostInput,
     complaintDefectInput,
+    complaintIntakeConditionInput,
+    complaintIntakeTestInput,
     complaintMechanicalDamageNotesInput,
     complaintNotesInput
   ].forEach((input) => {
@@ -31098,6 +31122,8 @@ complaintDateInput?.addEventListener("change", () => {
   complaintPurchaseDocumentInput2,
   complaintPurchaseDateInput2,
   complaintDefectInput,
+  complaintIntakeConditionInput,
+  complaintIntakeTestInput,
   complaintMechanicalDamageNotesInput,
   complaintNotesInput
 ].forEach((input) => {

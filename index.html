@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261215-2">
+  <link rel="stylesheet" href="styles.css?v=20261215-3">
   </head>
   <body>
     <main class="app-shell">
@@ -2262,13 +2262,13 @@
                   <ul>
                     <li>Przed diagnostyką i wysyłką oczyść i zdezynfekuj sprzęt zgodnie z procedurą gabinetu oraz instrukcją danego modelu. Nie zanurzaj aparatu ani nie otwieraj obudowy.</li>
                     <li>Przy podejrzeniu zalania, wycieku baterii lub uszkodzenia akumulatora nie uruchamiaj ani nie ładuj aparatu.</li>
-                    <li>Jeśli test jest bezpieczny, zapisz w <b>Uwagach</b>, co sprawdzono lub wymieniono i jaki był efekt.</li>
+                    <li>W polu <b>Wynik testu w gabinecie</b> zapisz, co sprawdzono lub wymieniono i jaki był efekt. Jeśli testu nie wykonano, odnotuj dlaczego.</li>
                   </ul>
                 </section>
                 <section>
-                  <h3>3. Opis wady</h3>
+                  <h3>3. Co zgłasza klient</h3>
                   <ul>
-                    <li>Zapisz stronę, objaw, od kiedy występuje i w jakich warunkach. Jeśli nie udało się go odtworzyć, odnotuj to zamiast wpisywać „aparat sprawny”.</li>
+                    <li>Zapisz stronę, objaw, od kiedy występuje i w jakich warunkach. Jeśli nie udało się go odtworzyć, odnotuj to w wyniku testu zamiast wpisywać „aparat sprawny”.</li>
                     <li>Przy dyskomforcie lub słabej poprawie zaproponuj kontrolę dopasowania. Przy nagłym pogorszeniu słuchu albo pogorszeniu z bólem lub wyciekiem z ucha zaleć pilną konsultację lekarską. Nie czekaj na serwis.</li>
                   </ul>
                   <p class="complaint-intake-example"><strong>Przykład:</strong> „Aparat P przerywa po ok. 30 minutach noszenia”.</p>
@@ -2284,7 +2284,7 @@
                 <section>
                   <h3>5. Potwierdzenie przyjęcia</h3>
                   <ul>
-                    <li>Wpisz <b>Datę przyjęcia</b>, <b>Miejsce</b> i kontakt do klienta. W <b>Uwagach</b> wymień pozostawione wyposażenie, np. wkładkę, ładowarkę z numerem seryjnym, przewód, zasilacz, etui lub zapasową słuchawkę RIC.</li>
+                    <li>Wpisz <b>Datę przyjęcia</b>, <b>Miejsce</b> i kontakt do klienta. W polu <b>Stan i wyposażenie przy przyjęciu</b> opisz stan sprzętu i wymień pozostawione wyposażenie, np. wkładkę, ładowarkę z numerem seryjnym, przewód, zasilacz lub etui.</li>
                     <li>Wydaj potwierdzenie. Poproś o podpis pod opisem stanu i listą przyjętych rzeczy. Brak podpisu odnotuj; nie wstrzymuj z tego powodu przyjęcia zgłoszenia.</li>
                     <li>Jeśli wydajesz aparat zastępczy, przygotuj osobną <b>Umowę</b>.</li>
                   </ul>
@@ -2436,8 +2436,12 @@
                 </div>
                 <section id="complaintShippingInfo" class="complaint-full complaint-shipping-info" aria-label="Dane do wysyłki" hidden></section>
                 <label class="complaint-full">
-                  <span>Opis wady</span>
-                  <textarea id="complaintDefectInput" rows="3" placeholder="Krótki opis zgłoszenia"></textarea>
+                  <span>Co zgłasza klient</span>
+                  <textarea id="complaintDefectInput" rows="2" placeholder="Np. aparat P przerywa po 30 minutach noszenia"></textarea>
+                </label>
+                <label class="complaint-full">
+                  <span>Stan i wyposażenie przy przyjęciu</span>
+                  <textarea id="complaintIntakeConditionInput" rows="2" maxlength="1000" placeholder="Np. drobne zarysowania; przyjęto aparat, ładowarkę i przewód"></textarea>
                 </label>
                 <div class="complaint-full complaint-intake-damage">
                   <label class="complaint-intake-toggle"><input id="complaintMechanicalDamageInput" type="checkbox" aria-controls="complaintMechanicalDamageDetails"> <span>Uszkodzenia mechaniczne</span></label>
@@ -2446,6 +2450,10 @@
                     <textarea id="complaintMechanicalDamageNotesInput" rows="2" maxlength="1000" placeholder="Np. aparat P: pęknięcie obudowy przy komorze baterii"></textarea>
                   </label>
                 </div>
+                <label class="complaint-full">
+                  <span>Wynik testu w gabinecie</span>
+                  <textarea id="complaintIntakeTestInput" rows="2" maxlength="1000" placeholder="Np. sprawdzono zasilanie i filtr; nie odtworzono objawu"></textarea>
+                </label>
                 <label class="complaint-full">
                   <span>Uwagi</span>
                   <textarea id="complaintNotesInput" rows="2" placeholder="Dodatkowe ustalenia"></textarea>
@@ -2520,13 +2528,23 @@
               </section>
 
               <section class="loan-doc-section">
-                <h3>Opis wady</h3>
+                <h3>Co zgłasza klient</h3>
                 <p class="complaint-text-box" data-complaint-out="defect">-</p>
+              </section>
+
+              <section class="loan-doc-section complaint-intake-record-print" data-complaint-intake-condition-print hidden>
+                <h3>Stan i wyposażenie przy przyjęciu</h3>
+                <p class="complaint-intake-record-text" data-complaint-intake-condition-text data-complaint-out="intakeCondition" hidden></p>
+                <p class="complaint-intake-record-text" data-complaint-damage-print hidden><strong>Uszkodzenia mechaniczne stwierdzone przy przyjęciu:</strong> <span data-complaint-out="mechanicalDamageNotes">-</span></p>
+              </section>
+
+              <section class="loan-doc-section complaint-intake-record-print" data-complaint-intake-test-print hidden>
+                <h3>Wynik testu w gabinecie</h3>
+                <p class="complaint-intake-record-text" data-complaint-out="intakeTestResult"></p>
               </section>
 
               <section class="loan-doc-section">
                 <h3>Uwagi / decyzja</h3>
-                <p class="complaint-text-box complaint-damage-print" data-complaint-damage-print hidden><strong>Uszkodzenia mechaniczne stwierdzone przy przyjęciu:</strong> <span data-complaint-out="mechanicalDamageNotes">-</span></p>
                 <p class="complaint-text-box complaint-decision-box" data-complaint-out="notes">-</p>
               </section>
 
@@ -3917,26 +3935,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261215-2"></script>
-    <script src="data-layer.js?v=20261215-2"></script>
-    <script src="sync-layer.js?v=20261215-2"></script>
-    <script src="traffic-meter.js?v=20261215-2"></script>
-    <script src="repair-returns.js?v=20261215-2"></script>
-    <script src="offline-vault.js?v=20261215-2"></script>
-    <script src="offline-forms.js?v=20261215-2"></script>
-    <script src="stock-audit.js?v=20261215-2"></script>
-    <script src="complaint-shipping.js?v=20261215-2"></script>
-    <script src="vacation-attendance.js?v=20261215-2"></script>
-    <script src="tasks.js?v=20261215-2"></script>
-    <script src="client-journey.js?v=20261215-2"></script>
-    <script src="statistics.js?v=20261215-2"></script>
-    <script src="clients.js?v=20261215-2"></script>
-    <script src="tinnitus-forms.js?v=20261215-2"></script>
-    <script src="care-form.js?v=20261215-2"></script>
-    <script src="accessory-catalog.js?v=20261215-2"></script>
-    <script src="repair-catalog.js?v=20261215-2"></script>
-    <script src="wsa-repair-groups.js?v=20261215-2"></script>
-    <script src="mail-merge.js?v=20261215-2"></script>
-  <script src="app.js?v=20261215-2"></script>
+    <script src="supabase-config.js?v=20261215-3"></script>
+    <script src="data-layer.js?v=20261215-3"></script>
+    <script src="sync-layer.js?v=20261215-3"></script>
+    <script src="traffic-meter.js?v=20261215-3"></script>
+    <script src="repair-returns.js?v=20261215-3"></script>
+    <script src="offline-vault.js?v=20261215-3"></script>
+    <script src="offline-forms.js?v=20261215-3"></script>
+    <script src="stock-audit.js?v=20261215-3"></script>
+    <script src="complaint-shipping.js?v=20261215-3"></script>
+    <script src="vacation-attendance.js?v=20261215-3"></script>
+    <script src="tasks.js?v=20261215-3"></script>
+    <script src="client-journey.js?v=20261215-3"></script>
+    <script src="statistics.js?v=20261215-3"></script>
+    <script src="clients.js?v=20261215-3"></script>
+    <script src="tinnitus-forms.js?v=20261215-3"></script>
+    <script src="care-form.js?v=20261215-3"></script>
+    <script src="accessory-catalog.js?v=20261215-3"></script>
+    <script src="repair-catalog.js?v=20261215-3"></script>
+    <script src="wsa-repair-groups.js?v=20261215-3"></script>
+    <script src="mail-merge.js?v=20261215-3"></script>
+  <script src="app.js?v=20261215-3"></script>
   </body>
 </html>

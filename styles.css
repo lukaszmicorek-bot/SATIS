@@ -6525,7 +6525,21 @@ h2 {
 .complaint-intake-damage .complaint-intake-toggle { display: flex; align-items: center; gap: 8px; width: fit-content; }
 .complaint-intake-toggle input { width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: #966046; }
 .complaint-intake-toggle:has(input:checked) span { color: #865035; font-weight: 750; }
-.complaint-damage-print { white-space: pre-wrap; overflow-wrap: anywhere; }
+.complaint-intake-record-text {
+  margin: 0;
+  padding: 6px 9px;
+  border-inline-start: 2px solid #d6e0e4;
+  color: #273d48;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media print {
+  .complaint-intake-record-print h3 { break-after: avoid; }
+  .complaint-intake-record-text { padding: 1mm 2mm; font-size: 7.8pt; line-height: 1.3; }
+  body:is(.pricing-complaint-print, .offline-printing) .complaint-document:has(.complaint-intake-record-print:not([hidden])) .complaint-text-box {
+    min-height: 0;
+  }
+}
 
 .complaint-match-hint {
   margin: -2px 0 0;
