@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261215-1">
+  <link rel="stylesheet" href="styles.css?v=20261215-2">
   </head>
   <body>
     <main class="app-shell">
@@ -2247,14 +2247,48 @@
             <section class="offer-builder complaint-builder" aria-label="Ustawienia reklamacji">
               <details class="complaint-intake-guide" data-internal-only>
                 <summary>Instrukcja przyjęcia aparatu</summary>
-                <ol>
-                  <li><strong>Sprawdź pozycje reklamacji.</strong> Porównaj <b>Nr seryjny</b> z obudowy z zapisem w Bazie i kartą gwarancyjną, jeśli klient ją ma. Przy dwóch aparatach dodaj dwie pozycje i oznacz P / L. Wpisz rzeczywistą <b>Datę przyjęcia</b>, <b>Miejsce</b> oraz dane kontaktowe. W <b>Uwagach</b> wypisz, co klient zostawia: wkładkę, ładowarkę i jej numer, przewód, zasilacz, etui lub zapasową słuchawkę RIC.</li>
-                  <li><strong>Obejrzyj sprzęt przed czyszczeniem.</strong> Sprawdź obudowę, przyciski, komorę baterii i styki ładowania. Zapisz widoczne pęknięcia, wgniecenia, korozję, ślady wilgoci, wycieku lub ingerencji. Jeśli stwierdzisz uszkodzenie mechaniczne, zaznacz je i opisz miejsce oraz stronę lub numer aparatu. W razie potrzeby zrób zdjęcie przy kliencie zgodnie z zasadami salonu. Opisz to, co widać, bez rozstrzygania przyczyny usterki ani wyniku reklamacji.</li>
-                  <li><strong>Oczyść i wykonaj krótki test, jeśli to bezpieczne.</strong> Przed diagnostyką i wysyłką oczyść i zdezynfekuj sprzęt zgodnie z procedurą gabinetu oraz instrukcją danego modelu. Nie zanurzaj aparatu. Przy podejrzeniu zalania, wycieku baterii lub uszkodzenia akumulatora nie uruchamiaj ani nie ładuj sprzętu. Jeśli nie ma przeciwwskazań, sprawdź zasilanie, filtr, kopułkę, wkładkę i dźwiękowód. Zapisz w <b>Uwagach</b>, co sprawdzono, co wymieniono i jaki był efekt. Nie otwieraj obudowy.</li>
-                  <li><strong>Rozdziel opis wady od ustaleń.</strong> W <b>Opisie wady</b> wpisz objaw, stronę, od kiedy występuje i w jakich warunkach, np. „Aparat P przerywa po ok. 30 min” albo „Aparat L nie łączy się z telefonem”. Jeśli nie udało się odtworzyć objawu, tak zapisz. Przy dyskomforcie lub słabej poprawie zaproponuj kontrolę dopasowania. Przy nagłym pogorszeniu słuchu lub pogorszeniu z bólem bądź wyciekiem z ucha zaleć pilną konsultację lekarską, bez czekania na serwis.</li>
-                  <li><strong>Ustal tryb, żądanie i dalszy kontakt.</strong> Rozróżnij gwarancję, reklamację do sprzedawcy z tytułu niezgodności towaru z umową i odpłatny serwis. Jeżeli <b>Żądanie klienta</b> nie ma właściwej opcji, wpisz tryb i rzeczywiste żądanie w <b>Uwagach</b>. Sprawdź dokument zakupu i warunki konkretnej gwarancji; nie wymagaj zawsze karty gwarancyjnej ani paragonu. Przy odpłatnym serwisie uzgodnij koszt lub akceptację wyceny przed naprawą. Wydaj potwierdzenie z listą przyjętych rzeczy i poproś o podpis potwierdzający ich stan i kompletność. Brak podpisu odnotuj, ale nie odmawiaj z tego powodu przyjęcia zgłoszenia. Jeśli dostępny jest aparat zastępczy, wydaj go na osobną <b>Umowę</b>.</li>
-                </ol>
-                <p class="complaint-intake-reminder"><strong>Reklamacja do sprzedawcy:</strong> odpowiedź w ciągu 14 dni kalendarzowych od otrzymania zgłoszenia. To nie jest termin naprawy. Brak odpowiedzi oznacza uznanie reklamacji. Nie naliczaj automatycznie opłat za rozpatrzenie reklamacji z tytułu niezgodności towaru z umową.</p>
+                <section>
+                  <h3>1. Stan fizyczny i oględziny wstępne</h3>
+                  <ul>
+                    <li><strong>Nr seryjny:</strong> porównaj numer na obudowie z <b>Aparaty → Baza</b> i kartą gwarancyjną, jeśli jest dostępna. Dwa aparaty zapisz jako dwie pozycje, z oznaczeniem P / L.</li>
+                    <li><strong>Obudowa i zasilanie:</strong> przed czyszczeniem obejrzyj obudowę, przełączniki, komorę baterii i styki ładowania. Odnotuj pęknięcia, wgniecenia, korozję oraz ślady wilgoci lub wycieku baterii.</li>
+                    <li><strong>Elementy eksploatacyjne:</strong> sprawdź, czy filtr nie jest zatkany, kopułka lub wkładka nie są uszkodzone, dźwiękowód jest drożny, a bateria lub akumulator działają, jeśli można to bezpiecznie sprawdzić.</li>
+                    <li><strong>Ślady ingerencji:</strong> odnotuj ślady otwierania lub klejenia. W razie potrzeby sfotografuj widoczne ślady przy kliencie, zgodnie z zasadami gabinetu. Nie przesądzaj, co spowodowało usterkę ani czy reklamacja zostanie uznana.</li>
+                  </ul>
+                  <p class="complaint-intake-example"><strong>W SATIS:</strong> zaznacz „Uszkodzenia mechaniczne”, a w polu „Uwagi do oględzin” wpisz np. „Aparat P: pęknięcie obudowy przy komorze baterii”.</p>
+                </section>
+                <section>
+                  <h3>2. Higiena i test w gabinecie</h3>
+                  <ul>
+                    <li>Przed diagnostyką i wysyłką oczyść i zdezynfekuj sprzęt zgodnie z procedurą gabinetu oraz instrukcją danego modelu. Nie zanurzaj aparatu ani nie otwieraj obudowy.</li>
+                    <li>Przy podejrzeniu zalania, wycieku baterii lub uszkodzenia akumulatora nie uruchamiaj ani nie ładuj aparatu.</li>
+                    <li>Jeśli test jest bezpieczny, zapisz w <b>Uwagach</b>, co sprawdzono lub wymieniono i jaki był efekt.</li>
+                  </ul>
+                </section>
+                <section>
+                  <h3>3. Opis wady</h3>
+                  <ul>
+                    <li>Zapisz stronę, objaw, od kiedy występuje i w jakich warunkach. Jeśli nie udało się go odtworzyć, odnotuj to zamiast wpisywać „aparat sprawny”.</li>
+                    <li>Przy dyskomforcie lub słabej poprawie zaproponuj kontrolę dopasowania. Przy nagłym pogorszeniu słuchu albo pogorszeniu z bólem lub wyciekiem z ucha zaleć pilną konsultację lekarską. Nie czekaj na serwis.</li>
+                  </ul>
+                  <p class="complaint-intake-example"><strong>Przykład:</strong> „Aparat P przerywa po ok. 30 minutach noszenia”.</p>
+                </section>
+                <section>
+                  <h3>4. Tryb i żądanie klienta</h3>
+                  <ul>
+                    <li>Ustal, czy chodzi o gwarancję, reklamację do sprzedawcy z tytułu niezgodności towaru z umową, czy odpłatny serwis. Jeżeli odpowiedniej opcji nie ma w polu <b>Żądanie klienta</b>, wpisz tryb i faktyczne żądanie w <b>Uwagach</b>.</li>
+                    <li>Sprawdź dowód zakupu i warunki konkretnej gwarancji. Nie uzależniaj przyjęcia reklamacji do sprzedawcy od okazania paragonu. Przy odpłatnym serwisie uzgodnij koszt lub akceptację wyceny przed naprawą.</li>
+                  </ul>
+                  <p class="complaint-intake-reminder"><strong>14 dni kalendarzowych na odpowiedź</strong> od otrzymania reklamacji z tytułu niezgodności towaru z umową. To nie jest termin naprawy. Brak odpowiedzi oznacza uznanie reklamacji. Nie naliczaj automatycznie opłat za jej rozpatrzenie.</p>
+                </section>
+                <section>
+                  <h3>5. Potwierdzenie przyjęcia</h3>
+                  <ul>
+                    <li>Wpisz <b>Datę przyjęcia</b>, <b>Miejsce</b> i kontakt do klienta. W <b>Uwagach</b> wymień pozostawione wyposażenie, np. wkładkę, ładowarkę z numerem seryjnym, przewód, zasilacz, etui lub zapasową słuchawkę RIC.</li>
+                    <li>Wydaj potwierdzenie. Poproś o podpis pod opisem stanu i listą przyjętych rzeczy. Brak podpisu odnotuj; nie wstrzymuj z tego powodu przyjęcia zgłoszenia.</li>
+                    <li>Jeśli wydajesz aparat zastępczy, przygotuj osobną <b>Umowę</b>.</li>
+                  </ul>
+                </section>
                 <p class="complaint-intake-sources"><a href="https://prawakonsumenta.uokik.gov.pl/reklamacja/niezgodnosc/" target="_blank" rel="noopener noreferrer">UOKiK: niezgodność towaru z umową</a> · <a href="https://prawakonsumenta.uokik.gov.pl/reklamacja/gwarancja/" target="_blank" rel="noopener noreferrer">UOKiK: gwarancja</a> · <a href="https://www.oticon.com/support/care-and-cleaning/basic-hearing-aid-use/how-to-clean-hearing-aids" target="_blank" rel="noopener noreferrer">Oticon: pielęgnacja</a> · <a href="https://www.nhs.uk/conditions/hearing-loss/" target="_blank" rel="noopener noreferrer">NHS: kiedy pilnie skonsultować słuch</a></p>
               </details>
               <div class="complaint-form-grid">
@@ -3883,26 +3917,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261215-1"></script>
-    <script src="data-layer.js?v=20261215-1"></script>
-    <script src="sync-layer.js?v=20261215-1"></script>
-    <script src="traffic-meter.js?v=20261215-1"></script>
-    <script src="repair-returns.js?v=20261215-1"></script>
-    <script src="offline-vault.js?v=20261215-1"></script>
-    <script src="offline-forms.js?v=20261215-1"></script>
-    <script src="stock-audit.js?v=20261215-1"></script>
-    <script src="complaint-shipping.js?v=20261215-1"></script>
-    <script src="vacation-attendance.js?v=20261215-1"></script>
-    <script src="tasks.js?v=20261215-1"></script>
-    <script src="client-journey.js?v=20261215-1"></script>
-    <script src="statistics.js?v=20261215-1"></script>
-    <script src="clients.js?v=20261215-1"></script>
-    <script src="tinnitus-forms.js?v=20261215-1"></script>
-    <script src="care-form.js?v=20261215-1"></script>
-    <script src="accessory-catalog.js?v=20261215-1"></script>
-    <script src="repair-catalog.js?v=20261215-1"></script>
-    <script src="wsa-repair-groups.js?v=20261215-1"></script>
-    <script src="mail-merge.js?v=20261215-1"></script>
-  <script src="app.js?v=20261215-1"></script>
+    <script src="supabase-config.js?v=20261215-2"></script>
+    <script src="data-layer.js?v=20261215-2"></script>
+    <script src="sync-layer.js?v=20261215-2"></script>
+    <script src="traffic-meter.js?v=20261215-2"></script>
+    <script src="repair-returns.js?v=20261215-2"></script>
+    <script src="offline-vault.js?v=20261215-2"></script>
+    <script src="offline-forms.js?v=20261215-2"></script>
+    <script src="stock-audit.js?v=20261215-2"></script>
+    <script src="complaint-shipping.js?v=20261215-2"></script>
+    <script src="vacation-attendance.js?v=20261215-2"></script>
+    <script src="tasks.js?v=20261215-2"></script>
+    <script src="client-journey.js?v=20261215-2"></script>
+    <script src="statistics.js?v=20261215-2"></script>
+    <script src="clients.js?v=20261215-2"></script>
+    <script src="tinnitus-forms.js?v=20261215-2"></script>
+    <script src="care-form.js?v=20261215-2"></script>
+    <script src="accessory-catalog.js?v=20261215-2"></script>
+    <script src="repair-catalog.js?v=20261215-2"></script>
+    <script src="wsa-repair-groups.js?v=20261215-2"></script>
+    <script src="mail-merge.js?v=20261215-2"></script>
+  <script src="app.js?v=20261215-2"></script>
   </body>
 </html>

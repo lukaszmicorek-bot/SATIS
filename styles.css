@@ -6512,10 +6512,12 @@ h2 {
   line-height: 1.55;
 }
 .complaint-intake-guide summary { color: #003f5a; font-weight: 750; cursor: pointer; }
-.complaint-intake-guide ol { max-width: 90ch; margin: 8px 0; padding-inline-start: 22px; }
-.complaint-intake-guide li + li { margin-top: 6px; }
-.complaint-intake-guide li > strong { color: #003f5a; }
-.complaint-intake-guide p { max-width: 90ch; margin: 8px 0 0; }
+.complaint-intake-guide > section { max-width: 86ch; padding-top: 10px; margin-top: 10px; border-top: 1px solid #e1eaec; }
+.complaint-intake-guide h3 { margin: 0 0 5px; color: #003f5a; font-size: 14px; }
+.complaint-intake-guide ul { margin: 0; padding-inline-start: 21px; }
+.complaint-intake-guide li + li { margin-top: 4px; }
+.complaint-intake-guide p { max-width: 86ch; margin: 7px 0 0; }
+.complaint-intake-example { padding: 6px 9px; border-inline-start: 3px solid #8ab8b0; background: #edf6f3; color: #275b4e; }
 .complaint-intake-reminder { padding: 7px 10px; border-inline-start: 3px solid #c6a657; background: #fff7e2; color: #604615; }
 .complaint-intake-sources { font-size: 12px; }
 .complaint-intake-sources a { color: #006c70; }
