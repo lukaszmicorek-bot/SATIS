@@ -15,21 +15,20 @@
     add(brands,"charger",name,{price,vat,onePrice:price==null?null:discounted(price,50),twoPrice:price==null?null:discounted(price,70),
       notes:["Rabat przy zakupie 1 aparatu: 50%; przy zakupie 2 aparatów: 70%. Ceny dotyczą jednej ładowarki."],...values});
   }
-  const duplicateBte="W pliku nazwa Charger miniBTE T R występuje przy cenie 960 zł oraz 1180 zł. Potwierdź wariant ładowarki; nie określono, czy droższy model to Charger Plus.";
   for(const [name,vat,compatibility]of [
     ["Charger miniRITE T R",23,"miniRITE T R"],
     ["Charger miniBTE T R",23,"miniBTE T R"],
     ["Charger miniRITE (50/60)",8,"miniRITE 50 / 60"],
     ["Charger miniBTE R (50)",8,"miniBTE R 50"]
-  ])charger(demant,name,960,vat,{compatibility,warranty:24,...(name==="Charger miniBTE T R"?{warnings:[duplicateBte]}:{})});
+  ])charger(demant,name,960,vat,{compatibility,warranty:24});
   for(const [name,vat,compatibility]of [
     ["Charger Plus miniRITE T R",23,"miniRITE T R"],
-    ["Charger miniBTE T R",23,"miniBTE T R"],
+    ["Charger Plus miniBTE T R",23,"miniBTE T R"],
     ["Charger Plus miniRITE (50/60)",8,"miniRITE 50 / 60"],
     ["Charger Plus miniBTE R (50)",8,"miniBTE R 50"],
     ["Charger Plus X miniRITE (50/60)",8,"miniRITE 50 / 60"],
     ["Charger Plus X miniBTE R (50)",8,"miniBTE R 50"]
-  ])charger(demant,name,1180,vat,{compatibility,warranty:24,...(name==="Charger miniBTE T R"?{warnings:[duplicateBte]}:{})});
+  ])charger(demant,name,1180,vat,{compatibility,warranty:24});
   for(const name of ["Charger miniRITE","Charger miniBTE"])charger(["Oticon"],name,960,8,{warranty:24});
   for(const name of ["SmartCharger nxtCIC R","SmartCharger miniRITE","SmartCharger miniBTE"])charger(["Oticon"],name,1180,8,{warranty:24});
   for(const [name,price,vat]of [["TV Adapter",1100,8],["Audio Clip / ConnectClip",1250,8],["Adapter Easy LE",250,23]]){
@@ -88,7 +87,6 @@
     {brands:["Audibel","Starkey","Bernafon"],items:[],notes:["W pliku nie podano okresu gwarancji dla ładowarek tych marek."]}
   ];
   const sourceNotes=[
-    duplicateBte,
     "Beltone TV Streamer: podano 807 zł, ale rabat 15% od 950 zł daje 807,50 zł.",
     "Końcowa pozycja Audeo I-R: 3800 zł przy zakupie aparatu. Nie określono jednoznacznie, czy chodzi o CROS czy inny produkt; nie przypisano jej do kategorii ładowarek.",
     "Część cen, stawek VAT i okresów gwarancji nie została podana. Braków nie zastąpiono zerami ani warunkami innych producentów."

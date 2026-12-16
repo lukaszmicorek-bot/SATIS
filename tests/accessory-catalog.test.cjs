@@ -39,10 +39,16 @@ test('Beltone charger prices follow the confirmed 30% and 50% discounts',()=>{
 test('remaining unresolved source values keep their warnings',()=>{
   const tv=find('Beltone','TV Streamer');
   assert.equal(tv.patientPrice,807);assert.match(tv.warnings.join(' '),/807,50/);
-  const ambiguous=catalog.rows.filter(row=>row.name==='Charger miniBTE T R');
-  assert.equal(ambiguous.length,2);assert.deepEqual(ambiguous.map(row=>row.price),[960,1180]);
-  assert.ok(ambiguous.every(row=>row.warnings.length));
   assert.match(catalog.sourceNotes.join(' '),/Audeo I-R: 3800/);
+});
+test('Sonic and Philips miniBTE T R distinguish standard and Plus without duplicate warnings',()=>{
+  for(const brand of ['Sonic','Philips']){
+    const variants=catalog.filterRows({query:'miniBTE T R',brand}).filter(row=>row.compatibility==='miniBTE T R');
+    assert.deepEqual(variants.map(row=>[row.name,row.price,row.warnings.length]),[
+      ['Charger miniBTE T R',960,0],['Charger Plus miniBTE T R',1180,0]
+    ]);
+  }
+  assert.doesNotMatch(catalog.sourceNotes.join(' '),/miniBTE T R/);
 });
 test('savings use regular and displayed prices in cents, even for conflicting source values',()=>{
   const savings=catalog.calculateSavings;
