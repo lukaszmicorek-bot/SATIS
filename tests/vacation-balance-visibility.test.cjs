@@ -146,14 +146,18 @@ test('L4 does not use annual allowance, including legacy annual-leave entries', 
   assert.match(fs.readFileSync('supabase-vacation-read-submitted.sql', 'utf8'), /and not \([\s\S]*?CHOROBOWE/);
 });
 
-test('employee tiles show L4 day counters only to SATIS and remove them on account change', () => {
+test('only SATIS sees L4 badges, and only for employees with approved days in the selected year', () => {
   const {ctx} = setup();
   for (const name of ['vacationIsSickLeave', 'vacationSickLeaveDays']) vm.runInContext(extract(name), ctx);
   ctx.owner = true;
-  ctx.vacationRequests = [{employeeId: '1', type: 'L4', status: 'ZATWIERDZONY', dateFrom: '2026-11-05', dateTo: '2026-11-06'}];
+  ctx.vacationRequests = [
+    {employeeId: '0', type: 'L4', status: 'OCZEKUJE', dateFrom: '2026-11-05', dateTo: '2026-11-06'},
+    {employeeId: '1', type: 'L4', status: 'ZATWIERDZONY', dateFrom: '2026-11-05', dateTo: '2026-11-06'},
+    {employeeId: '2', type: 'L4', status: 'ZATWIERDZONY', dateFrom: '2025-11-05', dateTo: '2025-11-06'}
+  ];
   ctx.renderVacationEmployees();
   const counters = () => ctx.vacationEmployeeList.children.map(entry => entry.children[0].children.find(child => child.className === 'vacation-employee-sick-days'));
-  assert.deepEqual(counters().map(item => item.textContent), ['L4: 0 dni', 'L4: 2 dni', 'L4: 0 dni']);
+  assert.deepEqual(counters().map(item => item?.textContent ?? null), [null, 'L4: 2 dni', null]);
   ctx.owner = false;
   ctx.renderVacationEmployees();
   assert.ok(counters().every(item => !item));

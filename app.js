@@ -24609,12 +24609,14 @@ function renderVacationEmployees() {
       percent.setAttribute("aria-label", `${usagePercent}% wykorzystanego urlopu`);
       item.append(percent);
       const sickDays = vacationSickLeaveDays(employee);
-      const sick = document.createElement("span");
-      sick.className = "vacation-employee-sick-days";
-      sick.textContent = `L4: ${sickDays} ${sickDays === 1 ? "dzień" : "dni"}`;
-      sick.title = `${employee.year}: dni kalendarzowe zatwierdzonego L4, bez pomniejszania puli urlopu. Nakładające się daty liczone tylko raz.`;
-      item.classList.toggle("has-l4-summary", true);
-      item.append(sick);
+      if (sickDays > 0) {
+        const sick = document.createElement("span");
+        sick.className = "vacation-employee-sick-days";
+        sick.textContent = `L4: ${sickDays} ${sickDays === 1 ? "dzień" : "dni"}`;
+        sick.title = `${employee.year}: dni kalendarzowe zatwierdzonego L4, bez pomniejszania puli urlopu. Nakładające się daty liczone tylko raz.`;
+        item.classList.toggle("has-l4-summary", true);
+        item.append(sick);
+      }
     }
     if (employee.workstation) {
       const workstation = document.createElement("span");
