@@ -24599,9 +24599,25 @@ function renderVacationEmployees() {
     const amount = employee.redacted ? employee.remaining : employee.allowance;
     allowance.textContent = `${employee.redacted ? "Pozostało: " : ""}${amount == null ? "-" : formatVacationAmount(amount)} ${vacationEmployeeUsesHours(employee) ? "godz." : "dni"}`;
     item.append(name);
-    if (vacationCanViewBalance(employee)) item.append(allowance);
+    const canViewBalance = vacationCanViewBalance(employee);
+    const balance = canViewBalance ? vacationAnnualBalance(employee) : null;
+    const badges = document.createElement("span");
+    badges.className = "vacation-employee-badges";
+    if (canViewBalance) {
+      item.append(allowance);
+      const previousYear = employee.year - 1;
+      const overdue = vacationPreviousYearRemaining(employee, balance);
+      if (overdue > 0) {
+        const badge = document.createElement("span");
+        badge.className = "vacation-employee-carryover";
+        const unit = vacationEmployeeUsesHours(employee) ? "godz." : overdue === 1 ? "dzień" : "dni";
+        badge.textContent = `Zaległy ${previousYear}: ${formatVacationAmount(overdue)} ${unit}`;
+        badge.title = "Pozostały urlop z poprzedniego roku";
+        badges.append(badge);
+      }
+    }
     if (canViewPrivateModules()) {
-      const usagePercent = vacationEmployeeUsagePercent(employee);
+      const usagePercent = vacationEmployeeUsagePercent(employee, balance);
       const percent = document.createElement("span");
       percent.className = "vacation-employee-percent";
       percent.textContent = `${usagePercent}%`;
@@ -24614,9 +24630,12 @@ function renderVacationEmployees() {
         sick.className = "vacation-employee-sick-days";
         sick.textContent = `L4: ${sickDays} ${sickDays === 1 ? "dzień" : "dni"}`;
         sick.title = `${employee.year}: dni kalendarzowe zatwierdzonego L4, bez pomniejszania puli urlopu. Nakładające się daty liczone tylko raz.`;
-        item.classList.toggle("has-l4-summary", true);
-        item.append(sick);
+        badges.append(sick);
       }
+    }
+    if (badges.children.length) {
+      item.classList.toggle("has-employee-badges", true);
+      item.append(badges);
     }
     if (employee.workstation) {
       const workstation = document.createElement("span");
@@ -24662,11 +24681,15 @@ function allocateVacationRequestFromPools(pools, hours, year, factor) {
   return sources;
 }
 
+function vacationEmployeeBalanceKey(employee) {
+  return String(employee.name || "").trim().replace(/\s+/gu, " ").toLocaleLowerCase("pl-PL");
+}
+
 function calculateVacationAnnualBalance(employee, employees = vacationEmployees, requests = vacationRequests) {
   if (!employee) return null;
-  const key = String(employee.name || "").trim().replace(/\s+/gu, " ").toLocaleLowerCase("pl-PL");
+  const key = vacationEmployeeBalanceKey(employee);
   const related = employees.filter(item => !item.redacted && item.year <= employee.year
-    && String(item.name || "").trim().replace(/\s+/gu, " ").toLocaleLowerCase("pl-PL") === key);
+    && vacationEmployeeBalanceKey(item) === key);
   const carryoverIssue = new Set(related.map(item => item.year)).size !== related.length;
   // Keep the configured yearly pools separate. Never invent allowances for missing years.
   const periods = (carryoverIssue ? [employee] : related).sort((a, b) => a.year - b.year);
@@ -24719,6 +24742,20 @@ function vacationAnnualBalance(employee) {
   return balance;
 }
 
+function vacationPreviousYearRemaining(employee, balance) {
+  if (employee.year > new Date().getFullYear() || !balance?.ready || balance.carryoverIssue || !(balance.carryoverRemaining > 0)) return 0;
+  const key = vacationEmployeeBalanceKey(employee);
+  const previous = vacationEmployeesForYear(employee.year - 1).filter(item => vacationEmployeeBalanceKey(item) === key);
+  if (previous.length !== 1 || !vacationCanViewBalance(previous[0])) return 0;
+  const priorBalance = vacationAnnualBalance(previous[0]);
+  if (!priorBalance?.ready || priorBalance.carryoverIssue) return 0;
+  const priorFactor = vacationEmployeeUsesHours(previous[0]) ? 1 : 8;
+  const currentFactor = vacationEmployeeUsesHours(employee) ? 1 : 8;
+  // Older balances are spent first, so the previous year's pool remains until they are exhausted.
+  const previousPool = (priorBalance.remaining - priorBalance.carryoverRemaining) * priorFactor / currentFactor;
+  return Math.round(Math.max(0, Math.min(previousPool, balance.carryoverRemaining)) * 1000000) / 1000000;
+}
+
 function appendVacationCarryoverBadges(cell, request, employee, balance) {
   if (!vacationCanViewBalance(employee) || request.redacted || !vacationUsesAnnualAllowance(request)
     || !["ZATWIERDZONY", "OCZEKUJE"].includes(request.status)) return;
@@ -24735,9 +24772,8 @@ function appendVacationCarryoverBadges(cell, request, employee, balance) {
   }
 }
 
-function vacationEmployeeUsagePercent(employee) {
+function vacationEmployeeUsagePercent(employee, balance = vacationAnnualBalance(employee)) {
   if (!employee || !Number(employee.allowance)) return 0;
-  const balance = vacationAnnualBalance(employee);
   return Math.round(((balance?.currentUsed || 0) / employee.allowance) * 100);
 }
 

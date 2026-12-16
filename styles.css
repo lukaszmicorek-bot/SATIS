@@ -3357,23 +3357,37 @@ h2 {
   white-space: nowrap;
 }
 
-.vacation-employee-item.has-l4-summary {
+.vacation-employee-item.has-employee-badges {
   grid-template-areas:
     "employee-name employee-place"
     "employee-allowance employee-place"
-    "employee-sick employee-sick";
+    "employee-badges employee-badges";
+}
+
+.vacation-employee-badges {
+  grid-area: employee-badges;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 5px;
+}
+
+.vacation-employee-item .vacation-employee-sick-days,
+.vacation-employee-carryover {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.69rem;
+  font-weight: 650;
 }
 
 .vacation-employee-item .vacation-employee-sick-days {
-  grid-area: employee-sick;
-  justify-self: start;
-  padding: 1px 5px;
-  border-radius: 4px;
   color: #8b344b;
   background: #f9e9ee;
-  font-size: 0.69rem;
-  font-weight: 650;
   white-space: nowrap;
+}
+
+.vacation-employee-carryover {
+  color: #5a526b;
+  background: #eeebf4;
 }
 
 .vacation-employee-item.active {

@@ -20,7 +20,7 @@ function setup() {
     canViewPrivateModules: () => ctx.owner, currentWorkstationName: () => ctx.station,
     normalizeWorkstationName: value => String(value || ''), normalize: value => String(value || '').toLowerCase(),
     loadVacationData: {access: {userId: 'shared', employeeIds: []}},
-    vacationEmployeesForYear: () => employees.filter(employee => employee.year === ctx.year), vacationMyEmployeeId: () => ctx.personalId,
+    vacationEmployeesForYear: (year = ctx.year) => employees.filter(employee => employee.year === year), vacationMyEmployeeId: () => ctx.personalId,
     vacationEmployees: employees,
     vacationEmployeeInput: node(), vacationEmployeeList: node(), vacationSaturdayMarkersDisabled: () => false,
     vacationNewEmployeeInput: node(), vacationAllowanceInput: node(),
@@ -31,7 +31,7 @@ function setup() {
   });
   for (const name of ['vacationAllowanceTotal','vacationUsedTotal','vacationRemainingTotal','vacationRemainingCard',
     'vacationPendingTotal','vacationAllowanceUnitLabel','vacationExpectedTotal','vacationPlanLabel','vacationPlanCard']) ctx[name] = node();
-  for (const name of ['vacationAnnualRequestAmount','allocateVacationRequestFromPools','calculateVacationAnnualBalance','vacationAnnualBalance','normalizeVacationEmployeeWorkstation','vacationWorkstationKey','vacationCanViewBalance','defaultVacationEmployeeId','renderVacationEmployees','renderVacationSummary']) {
+  for (const name of ['vacationAnnualRequestAmount','allocateVacationRequestFromPools','vacationEmployeeBalanceKey','calculateVacationAnnualBalance','vacationAnnualBalance','vacationPreviousYearRemaining','normalizeVacationEmployeeWorkstation','vacationWorkstationKey','vacationCanViewBalance','defaultVacationEmployeeId','renderVacationEmployees','renderVacationSummary']) {
     vm.runInContext(extract(name), ctx);
   }
   return {ctx, employees};
@@ -156,11 +156,36 @@ test('only SATIS sees L4 badges, and only for employees with approved days in th
     {employeeId: '2', type: 'L4', status: 'ZATWIERDZONY', dateFrom: '2025-11-05', dateTo: '2025-11-06'}
   ];
   ctx.renderVacationEmployees();
-  const counters = () => ctx.vacationEmployeeList.children.map(entry => entry.children[0].children.find(child => child.className === 'vacation-employee-sick-days'));
+  const counters = () => employeeBadges(ctx, 'vacation-employee-sick-days');
   assert.deepEqual(counters().map(item => item?.textContent ?? null), [null, 'L4: 2 dni', null]);
   ctx.owner = false;
   ctx.renderVacationEmployees();
   assert.ok(counters().every(item => !item));
+});
+
+function employeeBadges(ctx, className) {
+  return ctx.vacationEmployeeList.children.map(entry => entry.children[0].children
+    .find(child => child.className === 'vacation-employee-badges')?.children.find(child => child.className === className));
+}
+
+test('carryover badges show only the previous year, respect balance access, and use the current unit', () => {
+  const {ctx, employees} = setup();
+  const annualBalance = (remaining, carryoverRemaining) => ({ready: true, remaining, carryoverRemaining, carryover: carryoverRemaining, carryoverUsed: 0});
+  const prior = employees.map((employee, i) => ({...employee, id: `prior-${i}`, year: 2025,
+    annualBalance: annualBalance(i === 2 ? 3 : 5, 3)}));
+  employees.push(...prior);
+  employees[1].unit = 'HOURS';
+  for (const employee of employees.slice(0, 3)) employee.annualBalance = annualBalance(40, 4);
+  const badges = () => employeeBadges(ctx, 'vacation-employee-carryover').map(badge => badge?.textContent ?? null);
+  ctx.renderVacationEmployees();
+  assert.deepEqual(badges(), [null, 'Zaległy 2025: 4 godz.', null]);
+  ctx.owner = true;
+  ctx.renderVacationEmployees();
+  assert.deepEqual(badges(), ['Zaległy 2025: 2 dni', 'Zaległy 2025: 4 godz.', null]);
+  employees[0].annualBalance = annualBalance(26, 0);
+  ctx.renderVacationEmployees();
+  assert.equal(badges()[0], null);
+  assert.equal(ctx.vacationPreviousYearRemaining({...employees[1], year: new Date().getFullYear() + 1}, employees[1].annualBalance), 0);
 });
 
 test('L4 stays out of used and pending totals for days and hours', () => {

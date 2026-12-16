@@ -10,7 +10,7 @@ function extract(name) {
 function setup(employees,requests=[]) {
   const ctx=vm.createContext({vacationEmployees:employees,vacationRequests:requests,normalize:s=>String(s||'').toLowerCase()});
   for(const name of ['normalizeVacationEmployeeUnit','vacationEmployeeUsesHours','vacationIsSickLeave','vacationUsesAnnualAllowance',
-    'vacationAnnualRequestAmount','allocateVacationRequestFromPools','calculateVacationAnnualBalance','vacationAnnualBalance','vacationEmployeeUsagePercent'])vm.runInContext(extract(name),ctx);
+    'vacationAnnualRequestAmount','allocateVacationRequestFromPools','vacationEmployeeBalanceKey','calculateVacationAnnualBalance','vacationAnnualBalance','vacationEmployeeUsagePercent'])vm.runInContext(extract(name),ctx);
   return ctx;
 }
 const employee=(year,allowance=26,unit='DAYS',name='Pracownik Test')=>({id:`e${year}`,year,allowance,unit,name});
