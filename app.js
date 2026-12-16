@@ -25049,7 +25049,15 @@ function vacationPeriodTone(request) {
   return ["T12", "P50", "P63"].includes(workstation) ? workstation.toLocaleLowerCase("pl-PL") : "default";
 }
 
-function createVacationPeriodMonth(monthDate, from, to, request = null) {
+function vacationOtherUsedPeriods(request) {
+  if (!request.employeeId) return [];
+  const canViewPrivate = canViewPrivateModules();
+  return vacationRequests.filter(item => item.id !== request.id && item.employeeId === request.employeeId
+    && item.status === "ZATWIERDZONY" && (canViewPrivate || !item.ownerLeave)
+    && vacationRequestBlocksDay(item) && !vacationIsSickLeave(item));
+}
+
+function createVacationPeriodMonth(monthDate, from, to, request = null, otherPeriods = []) {
   const section = document.createElement("section");
   section.className = "date-picker-month";
   const title = document.createElement("h3");
@@ -25077,13 +25085,21 @@ function createVacationPeriodMonth(monthDate, from, to, request = null) {
     item.textContent = String(day);
     item.dataset.date = iso;
     const weekday = new Date(year, month, day).getDay();
-    item.classList.toggle("weekend", weekday === 0 || weekday === 6);
-    item.classList.toggle("in-period", iso >= from && iso <= to);
-    if (iso >= from && iso <= to) item.classList.add(`period-${periodTone}`);
+    const weekend = weekday === 0 || weekday === 6;
+    const inPeriod = iso >= from && iso <= to;
+    const otherUsedDay = !inPeriod && !weekend && !holidays.has(iso) && iso <= today
+      && otherPeriods.some(item => item.dateFrom <= iso && iso <= item.dateTo);
+    item.classList.toggle("weekend", weekend);
+    item.classList.toggle("in-period", inPeriod);
+    if (inPeriod) item.classList.add(`period-${periodTone}`);
+    if (otherUsedDay) {
+      item.classList.add("other-used-day");
+      section.dataset.otherUsedDays = "true";
+    }
     item.classList.toggle("period-edge", iso === from || iso === to);
     item.classList.toggle("today", iso === today);
     item.classList.toggle("public-holiday", holidays.has(iso));
-    item.title = [formatDate(iso), holidays.get(iso)].filter(Boolean).join(" · ");
+    item.title = [formatDate(iso), holidays.get(iso), otherUsedDay ? "Inna zatwierdzona nieobecność" : ""].filter(Boolean).join(" · ");
     const saturdayLinks = request ? vacationSaturdayLinksOnDate(iso, request) : [];
     if (saturdayLinks.length) {
       const arrow = document.createElement("span");
@@ -25095,7 +25111,7 @@ function createVacationPeriodMonth(monthDate, from, to, request = null) {
       item.classList.toggle("saturday-linked", true);
       item.title += `. ${saturdayLinks.map((link) => link.label).join(". ")}`;
     }
-    item.setAttribute("aria-label", `${item.title}${iso >= from && iso <= to ? ", wybrany okres" : ""}`);
+    item.setAttribute("aria-label", `${item.title}${inPeriod ? ", wybrany okres" : ""}`);
     grid.append(item);
   }
   section.append(title, grid);
@@ -25131,8 +25147,16 @@ function showVacationPeriodPreview(anchor, requestId) {
   const calendar = document.createElement("div");
   calendar.className = "vacation-preview-months";
   calendar.dataset.single = String(months.length === 1);
-  calendar.append(...months.map((month) => createVacationPeriodMonth(month, request.dateFrom, request.dateTo, request)));
+  const otherPeriods = vacationOtherUsedPeriods(request);
+  const calendarMonths = months.map(month => createVacationPeriodMonth(month, request.dateFrom, request.dateTo, request, otherPeriods));
+  calendar.append(...calendarMonths);
   preview.replaceChildren(heading, calendar);
+  if (calendarMonths.some(month => month.dataset.otherUsedDays === "true")) {
+    const legend = document.createElement("p");
+    legend.className = "vacation-preview-used-legend";
+    legend.textContent = "Inne wykorzystane dni wolne";
+    preview.append(legend);
+  }
   if (saturdayLinks.length) {
     const explanation = document.createElement("p");
     explanation.className = "vacation-preview-saturday-link";

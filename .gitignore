@@ -121,6 +121,7 @@
 !/tests/traffic-meter.sqltest.cjs
 !/tests/vacation-balance-visibility.test.cjs
 !/tests/vacation-weekend-range.test.cjs
+!/tests/vacation-period-preview.test.cjs
 !/clients.js
 !/statistics.js
 !/tests/statistics.test.cjs

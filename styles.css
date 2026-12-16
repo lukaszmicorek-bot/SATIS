@@ -3962,6 +3962,28 @@ h2 {
 .vacation-preview-day.public-holiday { color: #ae3848; }
 .vacation-preview-day.today { font-weight: 900; text-decoration: underline; }
 
+.vacation-preview-day.other-used-day,
+.vacation-preview-used-legend::before {
+  background: #e8f4f1;
+  outline: 1px dashed #477f76;
+  outline-offset: -2px;
+}
+.vacation-preview-day.other-used-day { color: #24574e; }
+.vacation-preview-used-legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #24574e;
+  font-size: 0.75rem;
+}
+.vacation-preview-used-legend::before {
+  content: "";
+  flex: 0 0 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+
 .vacation-preview-day.saturday-linked { font-weight: 800; }
 .vacation-preview-day.saturday-linked:focus-visible { outline: 2px solid #007c80; outline-offset: 1px; }
 .vacation-preview-saturday-link {
