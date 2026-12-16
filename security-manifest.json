@@ -1,5 +1,5 @@
 {
-  "app_version": "20261216-7",
+  "app_version": "20261216-8",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -19,8 +19,8 @@
       "sha256": "693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3"
     },
     "accessory-catalog.js": {
-      "bytes": 16969,
-      "sha256": "1a7c22859510f64daf7630c354a776cccc7c2f055207569b5ed54f0953795072"
+      "bytes": 16749,
+      "sha256": "ae04cc641fce890976e1a19191721ae899975b56913ec3b554ea4cac20464a49"
     },
     "app.js": {
       "bytes": 2006986,
@@ -64,7 +64,7 @@
     },
     "index.html": {
       "bytes": 505286,
-      "sha256": "0df9bd94181c25b178e16f958d89706427fb8eebb2adacbe6f002c0112756cfe"
+      "sha256": "e020e39d07478bbdb4b1da89acc882fe1cc0516cf8db10d6005b033b749af1ce"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
@@ -180,7 +180,7 @@
     },
     "offline-sw.js": {
       "bytes": 3484,
-      "sha256": "90ca435608358c350eba217c22e8927d11672366f75ad43c4af43a4aa44f29b6"
+      "sha256": "7a34e7c78edf8d5ce320e2a1ecb09dd859c306ce5e0573e76246599bd63ea4e1"
     },
     "offline-vault.js": {
       "bytes": 5688,

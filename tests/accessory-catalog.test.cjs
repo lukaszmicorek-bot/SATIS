@@ -36,9 +36,11 @@ test('Beltone charger prices follow the confirmed 30% and 50% discounts',()=>{
   }
   assert.doesNotMatch(catalog.sourceNotes.join(' '),/Beltone (?:Standard|Desktop)/);
 });
-test('remaining unresolved source values keep their warnings',()=>{
+test('Beltone TV Streamer uses the confirmed patient price without a warning',()=>{
   const tv=find('Beltone','TV Streamer');
-  assert.equal(tv.patientPrice,807);assert.match(tv.warnings.join(' '),/807,50/);
+  assert.deepEqual([tv.price,tv.onePrice,tv.twoPrice,tv.patientPrice],[950,665,665,807]);
+  assert.equal(tv.warnings.length,0);
+  assert.doesNotMatch(catalog.sourceNotes.join(' '),/Beltone TV Streamer/);
   assert.match(catalog.sourceNotes.join(' '),/Audeo I-R: 3800/);
 });
 test('Sonic and Philips miniBTE T R distinguish standard and Plus without duplicate warnings',()=>{

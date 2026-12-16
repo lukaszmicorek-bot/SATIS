@@ -56,8 +56,7 @@
   ])add(["Beltone"],"charger",name,{price,warranty:24,onePrice:discounted(price,30),twoPrice:discounted(price,50),
     notes:[`${description} Rabat przy 1 aparacie: 30%; przy 2 aparatach: 50%.`],...extra});
   add(["Beltone"],"accessory","TV Streamer",{price:950,vat:8,warranty:24,onePrice:665,twoPrice:665,patientPrice:807,
-    notes:["Przy zakupie aparatu: 30% rabatu, cena 665 zł. Przy późniejszym zakupie dla naszych pacjentów: rabat 15% wg pliku."],
-    warnings:["Podano 807 zł po rabacie 15%. Obliczenie od 950 zł daje 807,50 zł. Zachowano kwotę z pliku: 807 zł."]});
+    notes:["Przy zakupie aparatu: 30% rabatu, cena 665 zł. Przy późniejszym zakupie dla naszych pacjentów: 807 zł."]});
   add(["Beltone"],"cros","Nadajnik Envision",{price:3200,vat:8,warranty:24});
   for(const [name,compatibility,onePrice,twoPrice]of [
     ["Dry&Clean · Pure AX/IX","Pure AX / IX",650,450],
@@ -87,7 +86,6 @@
     {brands:["Audibel","Starkey","Bernafon"],items:[],notes:["W pliku nie podano okresu gwarancji dla ładowarek tych marek."]}
   ];
   const sourceNotes=[
-    "Beltone TV Streamer: podano 807 zł, ale rabat 15% od 950 zł daje 807,50 zł.",
     "Końcowa pozycja Audeo I-R: 3800 zł przy zakupie aparatu. Nie określono jednoznacznie, czy chodzi o CROS czy inny produkt; nie przypisano jej do kategorii ładowarek.",
     "Część cen, stawek VAT i okresów gwarancji nie została podana. Braków nie zastąpiono zerami ani warunkami innych producentów."
   ];
