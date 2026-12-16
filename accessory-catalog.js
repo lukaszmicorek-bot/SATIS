@@ -50,14 +50,12 @@
   }
   add(["Phonak"],"cros","Nadajnik CROS I-R",{price:3400,vat:8,warranty:36});
   add(["Phonak"],"cros","Nadajnik CROS E-R",{price:3600,vat:8,warranty:36});
-  add(["Beltone"],"charger","Ładowarka Premium",{price:950,vat:8,warranty:24,onePrice:665,twoPrice:475,
-    notes:["Klapka i powerbank. Rabat przy 1 aparacie: 30%; przy 2 aparatach: 50%."]});
-  add(["Beltone"],"charger","Ładowarka Standard",{price:750,warranty:24,onePrice:525,twoPrice:370,
-    notes:["Z klapką. Rabat przy 1 aparacie: 30%; przy 2 aparatach: 50% wg pliku."],
-    warnings:["Przy 2 aparatach podano 370 zł i rabat 50%. Z ceny 750 zł rabat 50% daje 375 zł. Zachowano kwotę z pliku: 370 zł."]});
-  add(["Beltone"],"charger","Ładowarka Desktop",{price:700,warranty:24,onePrice:490,twoPrice:350,
-    notes:["Otwarta. W pliku nazwa DESKOPT. Rabat przy 1 aparacie: 30%; przy 2 aparatach: 40% wg pliku."],
-    warnings:["Przy 2 aparatach podano 350 zł i rabat 40%. Z ceny 700 zł rabat 40% daje 420 zł, a 350 zł oznacza rabat 50%. Zachowano kwotę z pliku: 350 zł."]});
+  for(const [name,price,description,extra]of [
+    ["Ładowarka Premium",950,"Klapka i powerbank.",{vat:8}],
+    ["Ładowarka Standard",750,"Z klapką."],
+    ["Ładowarka Desktop",700,"Otwarta."]
+  ])add(["Beltone"],"charger",name,{price,warranty:24,onePrice:discounted(price,30),twoPrice:discounted(price,50),
+    notes:[`${description} Rabat przy 1 aparacie: 30%; przy 2 aparatach: 50%.`],...extra});
   add(["Beltone"],"accessory","TV Streamer",{price:950,vat:8,warranty:24,onePrice:665,twoPrice:665,patientPrice:807,
     notes:["Przy zakupie aparatu: 30% rabatu, cena 665 zł. Przy późniejszym zakupie dla naszych pacjentów: rabat 15% wg pliku."],
     warnings:["Podano 807 zł po rabacie 15%. Obliczenie od 950 zł daje 807,50 zł. Zachowano kwotę z pliku: 807 zł."]});
@@ -91,8 +89,6 @@
   ];
   const sourceNotes=[
     duplicateBte,
-    "Beltone Standard: cena 370 zł nie zgadza się z rabatem 50% od 750 zł (375 zł).",
-    "Beltone Desktop: cena 350 zł nie zgadza się z rabatem 40% od 700 zł (420 zł).",
     "Beltone TV Streamer: podano 807 zł, ale rabat 15% od 950 zł daje 807,50 zł.",
     "Końcowa pozycja Audeo I-R: 3800 zł przy zakupie aparatu. Nie określono jednoznacznie, czy chodzi o CROS czy inny produkt; nie przypisano jej do kategorii ładowarek.",
     "Część cen, stawek VAT i okresów gwarancji nie została podana. Braków nie zastąpiono zerami ani warunkami innych producentów."

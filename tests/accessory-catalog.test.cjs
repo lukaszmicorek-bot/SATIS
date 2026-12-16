@@ -26,10 +26,18 @@ test('discounts are the price of a single charger at one or two hearing aid purc
   assert.equal(find('ReSound','Ładowarka Premium').twoPrice,650);
   assert.equal(catalog.discounted(1050,15),892.5);
 });
-test('disputed source values remain visible with arithmetic warnings instead of silent corrections',()=>{
-  const standard=find('Beltone','Ładowarka Standard'),desktop=find('Beltone','Ładowarka Desktop'),tv=find('Beltone','TV Streamer');
-  assert.equal(standard.twoPrice,370);assert.match(standard.warnings.join(' '),/375/);
-  assert.equal(desktop.twoPrice,350);assert.match(desktop.warnings.join(' '),/420/);
+test('Beltone charger prices follow the confirmed 30% and 50% discounts',()=>{
+  for(const [name,regular,onePrice,twoPrice]of [['Premium',950,665,475],['Standard',750,525,375],['Desktop',700,490,350]]){
+    const row=find('Beltone',`Ładowarka ${name}`);
+    assert.deepEqual([row.price,row.onePrice,row.twoPrice],[regular,onePrice,twoPrice]);
+    assert.equal(catalog.calculateSavings(regular,row.onePrice).percent,30);
+    assert.equal(catalog.calculateSavings(regular,row.twoPrice).percent,50);
+    assert.equal(row.warnings.length,0);
+  }
+  assert.doesNotMatch(catalog.sourceNotes.join(' '),/Beltone (?:Standard|Desktop)/);
+});
+test('remaining unresolved source values keep their warnings',()=>{
+  const tv=find('Beltone','TV Streamer');
   assert.equal(tv.patientPrice,807);assert.match(tv.warnings.join(' '),/807,50/);
   const ambiguous=catalog.rows.filter(row=>row.name==='Charger miniBTE T R');
   assert.equal(ambiguous.length,2);assert.deepEqual(ambiguous.map(row=>row.price),[960,1180]);
@@ -41,7 +49,7 @@ test('savings use regular and displayed prices in cents, even for conflicting so
   assert.deepEqual(savings(960,480),{amount:480,percent:50});
   assert.deepEqual(savings(960,288),{amount:672,percent:70});
   assert.deepEqual(savings(1050,892.5),{amount:157.5,percent:15});
-  assert.deepEqual(savings(750,370),{amount:380,percent:50.67});
+  assert.deepEqual(savings(750,375),{amount:375,percent:50});
   assert.deepEqual(savings(700,350),{amount:350,percent:50});
   assert.deepEqual(savings(950,807),{amount:143,percent:15.05});
   assert.deepEqual(savings(950,807.5),{amount:142.5,percent:15});
