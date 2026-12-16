@@ -15,22 +15,23 @@ function setup() {
   const employees = ['T12','P50','P63'].map((workstation, i) => ({id: String(i), name: `Test ${i}`, year: 2026,
     workstation, redacted: true, remaining: 10 + i, allowance: 26, unit: 'DAYS'}));
   const ctx = vm.createContext({
-    owner: false, station: 'P50_gabinet', currentSupabaseUser: {id: 'shared'},
+    owner: false, station: 'P50_gabinet', year: 2026, personalId: '', currentSupabaseUser: {id: 'shared'},
+    activeVacationRequestId: '', submitVacationRequest: {pending: false},
     canViewPrivateModules: () => ctx.owner, currentWorkstationName: () => ctx.station,
     normalizeWorkstationName: value => String(value || ''), normalize: value => String(value || '').toLowerCase(),
     loadVacationData: {access: {userId: 'shared', employeeIds: []}},
-    vacationEmployeesForYear: () => employees, vacationMyEmployeeId: () => '',
+    vacationEmployeesForYear: () => employees.filter(employee => employee.year === ctx.year), vacationMyEmployeeId: () => ctx.personalId,
     vacationEmployees: employees,
     vacationEmployeeInput: node(), vacationEmployeeList: node(), vacationSaturdayMarkersDisabled: () => false,
     vacationNewEmployeeInput: node(), vacationAllowanceInput: node(),
     vacationEmployeeUsesHours: employee => employee?.unit === 'HOURS', formatVacationAmount: String,
-    vacationEmployeeUsagePercent: () => 0, selectedVacationEmployee: () => employees.find(e => e.id === ctx.vacationEmployeeInput.value),
-    selectedVacationYear: () => 2026, vacationRequests: [], vacationUsesAnnualAllowance: () => true,
+    vacationEmployeeUsagePercent: () => 0, vacationSickLeaveDays: () => 0, selectedVacationEmployee: () => employees.find(e => e.id === ctx.vacationEmployeeInput.value),
+    selectedVacationYear: () => ctx.year, vacationRequests: [], vacationUsesAnnualAllowance: () => true,
     vacationExpectedUsage: () => 10, carryoverInfo: node(), document: {createElement: node,querySelector: () => ctx.carryoverInfo}
   });
   for (const name of ['vacationAllowanceTotal','vacationUsedTotal','vacationRemainingTotal','vacationRemainingCard',
     'vacationPendingTotal','vacationAllowanceUnitLabel','vacationExpectedTotal','vacationPlanLabel','vacationPlanCard']) ctx[name] = node();
-  for (const name of ['vacationAnnualRequestAmount','allocateVacationRequestFromPools','calculateVacationAnnualBalance','vacationAnnualBalance','normalizeVacationEmployeeWorkstation','vacationCanViewBalance','renderVacationEmployees','renderVacationSummary']) {
+  for (const name of ['vacationAnnualRequestAmount','allocateVacationRequestFromPools','calculateVacationAnnualBalance','vacationAnnualBalance','normalizeVacationEmployeeWorkstation','vacationWorkstationKey','vacationCanViewBalance','defaultVacationEmployeeId','renderVacationEmployees','renderVacationSummary']) {
     vm.runInContext(extract(name), ctx);
   }
   return {ctx, employees};
@@ -73,6 +74,51 @@ test('SATIS keeps all balances; personal mapping overrides workplace; unknown, a
   assert.equal(ctx.vacationCanViewBalance(employees[0]), false);
   ctx.currentSupabaseUser = null;
   assert.equal(ctx.vacationCanViewBalance(employees[0]), false);
+});
+
+test('SATIS defaults to the assigned workstation employee for the selected year and keeps a manual choice on refresh', () => {
+  const {ctx, employees} = setup();
+  ctx.owner = true;
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '1');
+
+  ctx.vacationEmployeeInput.value = '2';
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '2');
+
+  ctx.station = 'T12_badania';
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '0');
+  ctx.activeVacationRequestId = 'in-edit';
+  ctx.station = 'P63_gabinet';
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '0');
+  ctx.activeVacationRequestId = '';
+
+  employees.push({...employees[1], id: 'later', year: 2027});
+  ctx.station = 'P50';
+  ctx.year = 2027;
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, 'later');
+});
+
+test('Default selection respects a personal account and never guesses when a workstation is unresolved', () => {
+  const {ctx, employees} = setup();
+  ctx.personalId = '2';
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '2');
+
+  ctx.personalId = '';
+  ctx.vacationEmployeeInput.value = '';
+  for (const workstation of ['', 'P50-P63', 'ML']) {
+    ctx.station = workstation;
+    ctx.renderVacationEmployees();
+    assert.equal(ctx.vacationEmployeeInput.value, '');
+  }
+  ctx.station = 'P50_gabinet';
+  employees.push({...employees[1], id: 'second-at-p50'});
+  ctx.renderVacationEmployees();
+  assert.equal(ctx.vacationEmployeeInput.value, '');
 });
 
 test('L4 does not use annual allowance, including legacy annual-leave entries', () => {

@@ -1282,6 +1282,7 @@ function setConnectionStatus(state, text) {
 }
 
 function updateConnectionUser(user) {
+  if (currentSupabaseUser?.id !== user?.id && vacationEmployeeInput) vacationEmployeeInput.value = "";
   currentSupabaseUser = user || null;
   updateSavedUndoButton();
   if (!canViewPrivatePayments()) privatePayments = {};
@@ -2952,7 +2953,6 @@ async function activateSupabaseSession(user) {
   window.setTimeout(() => {
     promptForWorkstationName();
     syncAgreementDocumentLocations("", { useWorkstation: true });
-    if (!canViewPrivateModules() && vacationEmployeeInput) vacationEmployeeInput.value = "";
     renderVacationModule();
     offlineForms?.connected();
   }, 250);
@@ -24408,6 +24408,12 @@ function selectedVacationEmployee() {
   return vacationEmployees.find((employee) => employee.id === vacationEmployeeInput?.value) || null;
 }
 
+function vacationWorkstationKey(workstation = currentWorkstationName()) {
+  const name = normalizeWorkstationName(workstation).toLocaleUpperCase("pl-PL");
+  const matches = ["T12", "P50", "P63"].filter(place => name.includes(place));
+  return matches.length === 1 ? matches[0] : "";
+}
+
 function vacationCanViewBalance(employee) {
   if (!employee || !currentSupabaseUser) return false;
   if (canViewPrivateModules()) return true;
@@ -24415,9 +24421,8 @@ function vacationCanViewBalance(employee) {
   if (!access || access.userId !== currentSupabaseUser.id || !Array.isArray(access.employeeIds)) return false;
   if (access.employeeIds.length) return access.employeeIds.includes(employee.id);
   // Shared gabinet: workstation controls visibility only, never personal identity or write permission.
-  const workstation = normalizeWorkstationName(currentWorkstationName()).toLocaleUpperCase("pl-PL");
-  const places = ["T12", "P50", "P63"].filter(place => workstation.includes(place));
-  return places.length === 1 && normalizeVacationEmployeeWorkstation(employee.workstation, employee.name) === places[0];
+  const workstation = vacationWorkstationKey();
+  return Boolean(workstation && normalizeVacationEmployeeWorkstation(employee.workstation) === workstation);
 }
 
 function vacationMyEmployeeId() {
@@ -24425,6 +24430,13 @@ function vacationMyEmployeeId() {
   const access = loadVacationData.access;
   if (!access || access.userId !== currentSupabaseUser?.id) return "";
   return vacationEmployeesForYear().find((employee) => access.employeeIds.includes(employee.id))?.id || "";
+}
+
+function defaultVacationEmployeeId(employees, personalId, workstation) {
+  if (employees.some(employee => employee.id === personalId)) return personalId;
+  if (!workstation) return "";
+  const assigned = employees.filter(employee => vacationWorkstationKey(employee.workstation || "") === workstation);
+  return assigned.length === 1 ? assigned[0].id : "";
 }
 
 function setVacationMyEmployeeId(employeeId) {
@@ -24557,12 +24569,14 @@ function renderVacationEmployees() {
     });
     renderVacationEmployees.editHooksInstalled = true;
   }
-  const previousValue = vacationEmployeeInput.value;
+  const workstation = vacationWorkstationKey();
+  const workstationChanged = renderVacationEmployees.workstation !== undefined && renderVacationEmployees.workstation !== workstation;
+  renderVacationEmployees.workstation = workstation;
+  const previousValue = workstationChanged && !activeVacationRequestId && !submitVacationRequest.pending ? "" : vacationEmployeeInput.value;
   const employees = vacationEmployeesForYear();
   const myEmployeeId = vacationMyEmployeeId();
-  const defaultEmployeeId = employees.some((employee) => employee.id === myEmployeeId) ? myEmployeeId
-    : employees.find(employee => vacationCanViewBalance(employee))?.id || employees[0]?.id || "";
-  vacationEmployeeInput.value = employees.some((employee) => employee.id === previousValue) ? previousValue : defaultEmployeeId;
+  vacationEmployeeInput.value = employees.some(employee => employee.id === previousValue)
+    ? previousValue : defaultVacationEmployeeId(employees, myEmployeeId, workstation);
 
   if (!vacationEmployeeList) return;
   const items = employees.map((employee) => {
@@ -30747,7 +30761,6 @@ workstationBtn?.addEventListener("click", () => {
   if (!canManageWorkstation()) return;
   promptForWorkstationName({ force: true });
   syncAgreementDocumentLocations("", { useWorkstation: true });
-  if (!canViewPrivateModules() && vacationEmployeeInput) vacationEmployeeInput.value = "";
   renderVacationModule();
 });
 window.addEventListener("scroll", updateScrollTopButton, { passive: true });

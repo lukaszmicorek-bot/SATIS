@@ -1,5 +1,5 @@
 {
-  "app_version": "20261215-5",
+  "app_version": "20261216-1",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -23,8 +23,8 @@
       "sha256": "43d7abcfdd9120319bb2ed163bbe39061dd008dc5eb3d722757d8ca90832a8c9"
     },
     "app.js": {
-      "bytes": 2002882,
-      "sha256": "cfc7299206676511e05648c3cab2782fdc2d7e134242434e2c7d5f4f35ef26eb"
+      "bytes": 2003468,
+      "sha256": "caa77b917351c4cf5051f299e0d6718d73c9879a462957f41caccda44da7925d"
     },
     "apple-touch-icon.png": {
       "bytes": 8918,
@@ -64,7 +64,7 @@
     },
     "index.html": {
       "bytes": 505286,
-      "sha256": "f6430d929f77ff8b77883b3a7996e2a2a6a5411edbfc643e181ee3105cbf3b5d"
+      "sha256": "6464ea04c870884afddda0fb67623f49a86b8a60a5b2f3e66c154db05d7d97cd"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
@@ -180,7 +180,7 @@
     },
     "offline-sw.js": {
       "bytes": 3484,
-      "sha256": "cbe4390d390bb9e19327afd25c48b86db111532891f007d586e92efa947273a7"
+      "sha256": "7f1b667ed704a408fded85a9cb34ef9ac9192092dd49318747a41c77f71be20d"
     },
     "offline-vault.js": {
       "bytes": 5688,
