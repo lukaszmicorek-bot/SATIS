@@ -3,6 +3,10 @@
   const demant=["Sonic","Philips"],demantAll=["Sonic","Philips","Oticon"];
   const rows=[];
   const discounted=(price,percent)=>Math.round(Math.round(price*100)*(100-percent)/100)/100;
+  function beltoneBundlePrices(price) {
+    if (!Number.isFinite(price) || price <= 0) return {price:0,onePrice:null,twoPrice:null,priceLabel:"Nie podano ceny regularnej"};
+    return {price,onePrice:discounted(price,30),twoPrice:discounted(price,50)};
+  }
   function calculateSavings(regularPrice, offerPrice) {
     if (!Number.isFinite(regularPrice) || !Number.isFinite(offerPrice) || offerPrice < 0) return null;
     const regular = Math.round(regularPrice * 100);
@@ -53,11 +57,11 @@
     ["Ładowarka Premium",950,"Klapka i powerbank.",{vat:8}],
     ["Ładowarka Standard",750,"Z klapką."],
     ["Ładowarka Desktop",700,"Otwarta."]
-  ])add(["Beltone"],"charger",name,{price,warranty:24,onePrice:discounted(price,30),twoPrice:discounted(price,50),
+  ])add(["Beltone"],"charger",name,{...beltoneBundlePrices(price),warranty:24,
     notes:[`${description} Rabat przy 1 aparacie: 30%; przy 2 aparatach: 50%.`],...extra});
   add(["Beltone"],"accessory","TV Streamer",{price:950,vat:8,warranty:24,onePrice:665,twoPrice:665,patientPrice:807,
     notes:["Przy zakupie aparatu: 30% rabatu, cena 665 zł. Przy późniejszym zakupie dla naszych pacjentów: 807 zł."]});
-  add(["Beltone"],"cros","Nadajnik Envision",{price:3200,vat:8,warranty:24});
+  add(["Beltone"],"cros","Nadajnik CROS Envision",{...beltoneBundlePrices(3200),vat:8,warranty:24});
   for(const [name,compatibility,onePrice,twoPrice]of [
     ["Dry&Clean · Pure AX/IX","Pure AX / IX",650,450],
     ["Dry&Clean · Motion X","Motion X",650,450],
@@ -169,5 +173,5 @@
     host.querySelectorAll("[data-accessory-kind]").forEach(button=>button.addEventListener("click",()=>{kind=button.dataset.accessoryKind;render();}));
     render();return {render};
   }
-  return {rows,warrantyGroups,sourceNotes,discounted,calculateSavings,filterRows,create};
+  return {rows,warrantyGroups,sourceNotes,discounted,beltoneBundlePrices,calculateSavings,filterRows,create};
 });

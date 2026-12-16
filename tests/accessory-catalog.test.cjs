@@ -82,8 +82,15 @@ test('all CROS entries are marked without NFZ funding, including Beltone Envisio
   const cros=catalog.filterRows({kind:'cros'});
   assert.equal(cros.length,6);
   assert.ok(cros.every(row=>row.refundable===false));
-  assert.equal(find('Beltone','Nadajnik Envision').refundable,false);
+  assert.equal(find('Beltone','Nadajnik CROS Envision').refundable,false);
   assert.equal(find('Beltone','TV Streamer').refundable,undefined);
+});
+test('Beltone CROS Envision has discounted bundle prices only with a positive regular price',()=>{
+  const cros=find('Beltone','Nadajnik CROS Envision');
+  assert.deepEqual([cros.price,cros.onePrice,cros.twoPrice],[3200,2240,1600]);
+  for(const price of [null,undefined,0]){
+    assert.deepEqual(catalog.beltoneBundlePrices(price),{price:0,onePrice:null,twoPrice:null,priceLabel:'Nie podano ceny regularnej'});
+  }
 });
 test('search, manufacturer and product type filters combine without touching existing pricing',()=>{
   const filtered=catalog.filterRows({query:'ric i',brand:'Phonak',kind:'charger'});
