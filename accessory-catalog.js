@@ -90,7 +90,6 @@
     {brands:["Audibel","Starkey","Bernafon"],items:[],notes:["W pliku nie podano okresu gwarancji dla ładowarek tych marek."]}
   ];
   const sourceNotes=[
-    "Końcowa pozycja Audeo I-R: 3800 zł przy zakupie aparatu. Nie określono jednoznacznie, czy chodzi o CROS czy inny produkt; nie przypisano jej do kategorii ładowarek.",
     "Część cen, stawek VAT i okresów gwarancji nie została podana. Braków nie zastąpiono zerami ani warunkami innych producentów."
   ];
   function key(value){return String(value??"").normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().replace(/ł/gu,"l").replace(/[^a-z0-9]+/gu," ").trim();}

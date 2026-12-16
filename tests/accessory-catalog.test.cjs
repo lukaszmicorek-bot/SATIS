@@ -41,7 +41,10 @@ test('Beltone TV Streamer uses the confirmed patient price without a warning',()
   assert.deepEqual([tv.price,tv.onePrice,tv.twoPrice,tv.patientPrice],[950,665,665,807]);
   assert.equal(tv.warnings.length,0);
   assert.doesNotMatch(catalog.sourceNotes.join(' '),/Beltone TV Streamer/);
-  assert.match(catalog.sourceNotes.join(' '),/Audeo I-R: 3800/);
+});
+test('accessory notes do not advertise the unconfirmed Audéo I-R price',()=>{
+  assert.doesNotMatch(catalog.sourceNotes.join(' '),/Aud[eé]o I-R/i);
+  assert.equal(find('Phonak','Nadajnik CROS I-R').price,3400);
 });
 test('Sonic and Philips miniBTE T R distinguish standard and Plus without duplicate warnings',()=>{
   for(const brand of ['Sonic','Philips']){
