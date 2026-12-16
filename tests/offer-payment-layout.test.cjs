@@ -26,7 +26,7 @@ function setup(){
     createPricingPriceElement:value=>{const cell=element('span');cell.textContent=`${value} zł`;return cell;},
     formatPricingPrice:value=>`${value} zł`});
   vm.runInContext(source.match(/const PRICING_OFFER_NFZ_BY_CODE = \{[\s\S]*?\};/)[0],ctx);
-  for(const name of ['normalizePricingNfzCode','pricingOfferDeviceName','pricingOfferNfzAmount','pricingOfferItemKindLabel',
+  for(const name of ['serialAccessoryKind','pricingOfferIsCros','normalizePricingNfzCode','pricingOfferDeviceName','pricingOfferNfzAmount','pricingOfferItemKindLabel',
     'pricingOfferItemDescription','renderPricingOfferItems','pricingOfferPaymentRows','appendOfferCell','appendOfferPriceCell','renderPricingOfferPayments'])vm.runInContext(extract(name),ctx);
   return {ctx,body,table,itemsBody};
 }
@@ -164,4 +164,25 @@ test('refund is capped separately for each device; unknown codes and accessories
   assert.deepEqual({...ctx.pricingOfferTotals(all,pair,false,true)},{total:6400.21,nfz:3600,pfron:1000,patient:1800.21});
   for(const code of ['', 'P.99.99.00', 'C+']) assert.equal(ctx.pricingOfferNfzAmount(device(code,1000).record),0);
   assert.deepEqual({...ctx.pricingOfferTotals(all,pair,true,false)},{total:6400.21,nfz:0,pfron:0,patient:6400.21});
+});
+
+test('CROS never claims NFZ in mixed or standalone offers even when a catalog code exists',()=>{
+  const {ctx,itemsBody}=setup();
+  ctx.normalizePricingPrice=value=>value??'';
+  vm.runInContext(extract('pricingOfferTotals'),ctx);
+  const hearingAid={kind:'device',slot:1,record:{model:'Phonak Audéo I-R',nfzCode:'P.01.01.00',grossPrice:4000}};
+  for(const crosFields of [{model:'Phonak CROS I-R'},{model:'ENV',tradeName:'Nadajnik Envision'}]){
+    const cros={kind:'device',slot:2,record:{...crosFields,nfzCode:'P.01.01.01',grossPrice:3400}};
+    const mixed=[hearingAid,cros];
+    const mixedTotals=ctx.pricingOfferTotals(mixed,mixed,false,false);
+    assert.equal(mixedTotals.nfz,1050);
+    assert.equal(mixedTotals.patient,6350);
+    assert.equal(ctx.pricingOfferPaymentRows(mixed,mixed,mixedTotals)[0].products.length,1);
+    ctx.renderPricingOfferItems(mixed,false);
+    assert.match(itemsBody.children[1].children[2].textContent,/Bez refundacji NFZ/);
+    assert.doesNotMatch(itemsBody.children[1].children[2].textContent,/P\.01/);
+    const single=ctx.pricingOfferTotals([cros],[cros],false,false);
+    assert.equal(single.nfz,0);
+    assert.match(ctx.pricingOfferPaymentRows([cros],[cros],single)[0].title,/bez refundacji NFZ/);
+  }
 });

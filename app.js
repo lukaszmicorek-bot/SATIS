@@ -9145,7 +9145,7 @@ function pricingOfferNfzSuffixForAge() {
 
 function pricingOfferNfzCodeMatchesAge(record) {
   const suffix = pricingOfferNfzSuffixForAge();
-  if (!suffix) return true;
+  if (!suffix || pricingOfferIsCros(record)) return true;
   const code = normalizePricingNfzCode(record?.nfzCode);
   return code.endsWith(`.${suffix}`) || (!code.includes(".") && code.endsWith(suffix));
 }
@@ -9213,8 +9213,12 @@ function pricingOfferDeviceName(record) {
   return record?.model || record?.tradeName || "aparat";
 }
 
+function pricingOfferIsCros(record) {
+  return [record?.model, record?.tradeName].some(name => serialAccessoryKind(name) === "cros");
+}
+
 function pricingOfferNfzAmount(record) {
-  if (record?.offerCustom) return 0;
+  if (record?.offerCustom || pricingOfferIsCros(record)) return 0;
   const code = normalizePricingNfzCode(record?.nfzCode);
   if (["A", "CH", "C+"].includes(code)) return 0;
   const codeWithPrefix = code && !code.startsWith("P.") ? `P.${code}` : code;
@@ -9625,7 +9629,7 @@ function renderPricingOfferItems(items, withoutNfz = false) {
     nameCell.append(model);
     row.append(nameCell);
 
-    appendOfferCell(row, withoutNfz ? "" : record.nfzCode, "offer-nfz-column");
+    appendOfferCell(row, withoutNfz ? "" : pricingOfferIsCros(record) ? "Bez refundacji NFZ" : record.nfzCode, "offer-nfz-column");
     appendOfferPriceCell(row, record.grossPrice);
 
     const removeCell = document.createElement("td");
@@ -9654,7 +9658,7 @@ function renderPricingOfferAgeWarning(items) {
     return;
   }
 
-  const unrecognized = items.map(item => item.record).filter(record => !record.offerCustom && !pricingOfferNfzAmount(record));
+  const unrecognized = items.map(item => item.record).filter(record => !record.offerCustom && !pricingOfferIsCros(record) && !pricingOfferNfzAmount(record));
   const mismatches = (!suffix ? [] : items)
     .map((item) => item.record)
     .filter((record) => pricingOfferNfzAmount(record) && !pricingOfferNfzCodeMatchesAge(record));
@@ -9677,11 +9681,13 @@ function renderPricingOfferAgeWarning(items) {
 
 function pricingOfferPaymentRows(items, deviceItems, totals, customer = "") {
   const summary = items.map(pricingOfferItemKindLabel).join(" · ");
+  const nfzItems = deviceItems.filter(item => !pricingOfferIsCros(item.record));
+  const withoutNfz = totals.withoutNfz || (deviceItems.length > 0 && nfzItems.length === 0);
   const rows = [
     {
       payer: "NFZ",
-      title: totals.withoutNfz ? "Zakup bez refundacji NFZ" : "Refundacja aparatów słuchowych",
-      products: totals.withoutNfz ? [] : deviceItems.map((item) => ({
+      title: withoutNfz ? "Zakup bez refundacji NFZ" : "Refundacja aparatów słuchowych",
+      products: withoutNfz ? [] : nfzItems.map((item) => ({
         label: pricingOfferItemKindLabel(item),
         model: pricingOfferDeviceName(item.record),
         detail: [normalizePricingNfzCode(item.record.nfzCode), `Limit NFZ: ${formatPricingPrice(pricingOfferNfzAmount(item.record))}`].filter(Boolean).join(" · ")

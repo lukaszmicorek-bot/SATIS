@@ -78,6 +78,13 @@ test('missing prices, VAT and guarantee terms are not fabricated',()=>{
   assert.equal(find('Oticon','Charger miniRITE').warranty,24);
   assert.match(catalog.warrantyGroups.find(group=>group.brands.includes('Philips')).items[1][1],/6 miesięcy/);
 });
+test('all CROS entries are marked without NFZ funding, including Beltone Envision',()=>{
+  const cros=catalog.filterRows({kind:'cros'});
+  assert.equal(cros.length,6);
+  assert.ok(cros.every(row=>row.refundable===false));
+  assert.equal(find('Beltone','Nadajnik Envision').refundable,false);
+  assert.equal(find('Beltone','TV Streamer').refundable,undefined);
+});
 test('search, manufacturer and product type filters combine without touching existing pricing',()=>{
   const filtered=catalog.filterRows({query:'ric i',brand:'Phonak',kind:'charger'});
   assert.ok(filtered.length);assert.ok(filtered.every(row=>row.brands.includes('Phonak')&&row.kind==='charger'));

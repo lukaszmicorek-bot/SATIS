@@ -10,7 +10,7 @@
     if (regular <= 0 || savings <= 0) return null;
     return { amount: savings / 100, percent: Math.round(savings * 10000 / regular) / 100 };
   }
-  function add(brands,kind,name,values={}){rows.push({id:`accessory-${rows.length+1}`,brands,kind,name,notes:[],warnings:[],...values});}
+  function add(brands,kind,name,values={}){rows.push({id:`accessory-${rows.length+1}`,brands,kind,name,notes:[],warnings:[],...values,...(kind==="cros"?{refundable:false}:{})});}
   function charger(brands,name,price,vat,values={}){
     add(brands,"charger",name,{price,vat,onePrice:price==null?null:discounted(price,50),twoPrice:price==null?null:discounted(price,70),
       notes:["Rabat przy zakupie 1 aparatu: 50%; przy zakupie 2 aparatów: 70%. Ceny dotyczą jednej ładowarki."],...values});
@@ -75,7 +75,7 @@
   add(["ReSound"],"charger","Ładowarka Premium",{price:1300,warranty:24,onePrice:975,twoPrice:650,notes:["Przy 1 aparacie: 25% rabatu. Przy 2 aparatach: 50% rabatu."]});
   add(["ReSound"],"charger","Ładowarka podstawowa",{price:850,warranty:24,notes:["Bez klapki i bez powerbanku. W pliku nie podano rabatu."]});
   add(["Audibel","Starkey"],"charger","Ładowarka",{price:550,vat:8,notes:["W pliku: każda ładowarka. Nie wskazano modeli ani okresu gwarancji."]});
-  add(["Philips"],"cros","CROS 5050 / 1730",{price:3600,refundable:false,warranty:24,compatibility:"Warianty ładowalne 5050 / 1730",notes:["Pozycja z końcowej sekcji Cennik CROS. Nie łączono automatycznie z nadajnikami miniRITE o innych cenach."]});
+  add(["Philips"],"cros","CROS 5050 / 1730",{price:3600,warranty:24,compatibility:"Warianty ładowalne 5050 / 1730",notes:["Pozycja z końcowej sekcji Cennik CROS. Nie łączono automatycznie z nadajnikami miniRITE o innych cenach."]});
   add(["Bernafon"],"charger","Ładowarka do Encanta",{specialPrice:250,priceLabel:"Po rabacie",compatibility:"Encanta",notes:["W pliku: 250 zł po rabacie, każda ładowarka do modeli Encanta. Nie podano ceny regularnej ani warunków rabatu."]});
   const warrantyGroups=[
     {brands:demantAll,items:[["Aparaty słuchowe","36 miesięcy"],["Akumulatory w aparatach ładowalnych","6 miesięcy"],["Ładowarki","24 miesiące"],["Pozostałe akcesoria i CROS","24 miesiące"]],notes:["Gwarancja+: rozszerzenie do 7 dni od sprzedaży pacjentowi, pod warunkiem że od naszego zakupu aparatu upłynęło mniej niż 2 miesiące."]},
@@ -141,7 +141,7 @@
           const savings=calculateSavings(regularPrice,item.patientPrice);
           product.append(node("span",`Dla naszych pacjentów: ${format(item.patientPrice)}${savings?` · ${formatSavings(savings)}`:""}`,"accessory-patient-price"));
         }
-        if(item.refundable===false)product.append(node("span","Bez refundacji","accessory-product-caption"));
+        if(item.refundable===false)product.append(node("span",item.kind==="cros"?"Bez refundacji NFZ":"Bez refundacji","accessory-product-caption"));
         row.append(product);
         for(const [index,value]of [item.price??item.specialPrice,item.onePrice,item.twoPrice].entries()){
           const cell=node("td",undefined,"accessory-price");cell.append(node("span",value==null?"Nie podano":format(value)));
@@ -157,7 +157,7 @@
         field(list,"Zgodność wg pliku",item.compatibility||"Nie określono dokładnej zgodności. Potwierdź wariant do konkretnego aparatu.");
         field(list,"VAT",item.vat==null?"Nie podano stawki w pliku":`${item.vat}%`);
         field(list,"Gwarancja produktu",item.warranty?`${item.warranty} miesięcy`:"Nie podano w pliku");
-        if(item.refundable===false)field(list,"Refundacja","Nie przysługuje wg pliku");
+        if(item.refundable===false)field(list,"Refundacja",item.kind==="cros"?"Bez refundacji NFZ":"Nie przysługuje wg pliku");
         detail.append(list);
         for(const text of item.notes)detail.append(node("p",text));
         for(const text of item.warnings)detail.append(node("p",text,"accessory-detail-warning"));
