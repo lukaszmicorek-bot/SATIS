@@ -3963,13 +3963,20 @@ h2 {
 .vacation-preview-day.today { font-weight: 900; text-decoration: underline; }
 
 .vacation-preview-day.other-used-day,
-.vacation-preview-used-legend::before {
-  background: #e8f4f1;
+.vacation-preview-legend[data-tone="used"]::before {
+  background: #c9e8e1;
+  outline: 1px solid #477f76;
+  outline-offset: -2px;
+}
+.vacation-preview-day.other-planned-day,
+.vacation-preview-legend[data-tone="planned"]::before {
+  background: #f0f8f6;
   outline: 1px dashed #477f76;
   outline-offset: -2px;
 }
-.vacation-preview-day.other-used-day { color: #24574e; }
-.vacation-preview-used-legend {
+.vacation-preview-day.other-used-day,
+.vacation-preview-day.other-planned-day { color: #24574e; font-weight: 700; }
+.vacation-preview-legend {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3977,7 +3984,7 @@ h2 {
   color: #24574e;
   font-size: 0.75rem;
 }
-.vacation-preview-used-legend::before {
+.vacation-preview-legend::before {
   content: "";
   flex: 0 0 14px;
   height: 14px;

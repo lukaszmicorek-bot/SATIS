@@ -41,7 +41,7 @@ function setup() {
     currentSupabaseUser: { email: 'gabinet@example.test' }, canViewPrivateModules: () => false
   });
   vm.runInContext('let vacationPeriodPreviewTimer = 0;', ctx);
-  for (const name of ['vacationTypeUsesHours', 'vacationRequestBlocksDay', 'vacationIsSickLeave', 'vacationShowSickLeave', 'vacationSaturdayLinksOnDate', 'vacationPeriodPreviewMonths', 'vacationPeriodTone', 'vacationOtherUsedPeriods', 'createVacationPeriodMonth', 'hideVacationPeriodPreview', 'showVacationPeriodPreview', 'attachVacationPeriodPreview']) vm.runInContext(extract(name), ctx);
+  for (const name of ['vacationTypeUsesHours', 'vacationRequestBlocksDay', 'vacationIsSickLeave', 'vacationShowSickLeave', 'vacationSaturdayLinksOnDate', 'vacationPeriodPreviewMonths', 'vacationPeriodTone', 'vacationOtherApprovedPeriods', 'createVacationPeriodMonth', 'hideVacationPeriodPreview', 'showVacationPeriodPreview', 'attachVacationPeriodPreview']) vm.runInContext(extract(name), ctx);
   return { ctx, popup: () => popup };
 }
 
@@ -119,7 +119,7 @@ test('preview stays in viewport, exposes dates only, and clears on dismissal', (
   assert.match(extract('switchNotebook'), /hideVacationPeriodPreview/);
 });
 
-test('calendar marks other used days of this employee without exposing the reason or drawing over the selected period', () => {
+test('calendar marks all other approved terms in the month and distinguishes past and future without exposing reasons', () => {
   const { ctx, popup } = setup();
   ctx.todayInputValue = () => '2026-08-20';
   ctx.polishPublicHolidays = () => [{date: '2026-08-17', name: 'Test Holiday'}];
@@ -128,7 +128,8 @@ test('calendar marks other used days of this employee without exposing the reaso
   ctx.vacationRequests = [
     approved('selected', '19', '21', { status: 'OCZEKUJE' }),
     approved('prior', '14', '19', {type: 'ZA WEEKEND', notes: 'Internal reason'}),
-    approved('future', '25'), approved('pending', '10', '10', {status: 'OCZEKUJE'}),
+    approved('single-date', '04', '04', {dateTo: ''}),
+    approved('future', '25'), approved('later', '27', '28'), approved('pending', '10', '10', {status: 'OCZEKUJE'}),
     approved('rejected', '11', '11', {status: 'ODRZUCONY'}),
     approved('private', '13', '13', {ownerLeave: true}),
     approved('other employee', '12', '12', {employeeId: 'employee-two'}),
@@ -139,11 +140,14 @@ test('calendar marks other used days of this employee without exposing the reaso
   ctx.showVacationPeriodPreview({getBoundingClientRect: () => ({left: 10, top: 20, bottom: 40})}, 'selected');
   const days = popup().children[1].children[0].children[1].children;
   const otherDays = days.filter(day => day.classes.has('other-used-day'));
-  assert.deepEqual(otherDays.map(day => day.dataset.date), ['2026-08-05', '2026-08-14', '2026-08-18']);
+  assert.deepEqual(otherDays.map(day => day.dataset.date), ['2026-08-04', '2026-08-05', '2026-08-14', '2026-08-18']);
+  assert.deepEqual(days.filter(day => day.classes.has('other-planned-day')).map(day => day.dataset.date),
+    ['2026-08-25', '2026-08-27', '2026-08-28']);
   assert.ok(otherDays.every(day => !day.classes.has('in-period')));
-  assert.match(otherDays[1].title, /Inna zatwierdzona nieobecność/);
-  assert.doesNotMatch(otherDays[1].title, /Internal reason|ZA WEEKEND/);
+  assert.match(otherDays[2].title, /Wykorzystany dzień wolny/);
+  assert.doesNotMatch(otherDays[2].title, /Internal reason|ZA WEEKEND/);
   assert.match(popup().children[2].textContent, /Inne wykorzystane dni wolne/);
+  assert.match(popup().children[3].textContent, /Inne zatwierdzone terminy/);
 });
 
 test('term uses plain text styling and preview supports hover, focus and click', () => {
