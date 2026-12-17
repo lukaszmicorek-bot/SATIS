@@ -43,7 +43,7 @@ assert.equal(check(loan(), [loan()], [], 'new').length, 0);
 assert.equal(check({ ...old, returnDate: '2026-08-25' }, [old, loan()], [], 'old').length, 0);
 assert.match(check(loan({ returnDate: '2026-08-20' }))[0], /wcześniejsza/);
 assert.match(check(loan({ returnDate: '2026-09-02' }))[0], /przyszłości/);
-assert.match(check(loan({ leftDevice: { serial: '21ab-123' } }))[0], /obu stronach/);
+assert.match(check(loan({ leftDevice: { serial: '21ab-123' } }))[0], /kilku pozycjach/);
 const demo = { serialNumber: 'AB123', currentUser: 'Test A', loanDate: '2026-08-01' };
 assert.match(check(loan(), [], [demo])[0], /Demo nadal wskazuje/);
 assert.equal(check(loan(), [], [{ ...demo, currentUser: 'Test B', loanDate: '2026-08-31' }]).length, 0);

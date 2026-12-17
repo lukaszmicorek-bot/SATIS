@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { test } = require('node:test');
+const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '../app.js'), 'utf8');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
@@ -50,4 +51,26 @@ test('loan address is normalized and validated before save or print', () => {
 
 test('loan conditions use black text in preview and print', () => {
   assert.match(css, /\.loan-terms p\s*\{[^}]*color:\s*#111/s);
+});
+
+test('FM-only equipment can pass validation without an aid, with optional value and a real serial', () => {
+  const field = (value = '') => ({value, classList: {toggle() {}}, closest: () => null});
+  const ctx = vm.createContext({
+    loanFmModelInput: field('  Roger Test  '), loanFmSerialInput: field(' fm123 '), loanFmValueInput: field(),
+    pricingLoanValidationRequested: true, updateLoanReturnDecisionValidity() {}, updateLoanDemoPurposeField: () => ({}),
+    loanInputValue: input => String(input?.value || '').trim(), normalizeLoanHistoryText: value => String(value ?? '').trim(),
+    normalizePricingPrice: value => Number.isFinite(Number(value)) ? Number(value) : '', serialDuplicateKey: value => value.toUpperCase(),
+    loanDeviceInputs: () => ({ device: field(), serial: field(), manufacturer: field(), value: field() })
+  });
+  for (const name of ['loanContractNumberInput','loanDateInput','loanPeriodFromInput','loanPeriodToInput','loanCityInput','loanCustomerInput','loanPhoneInput','loanDocumentInput','loanAddressInput']) ctx[name] = field('filled');
+  for (const name of ['normalizeLoanFmSystem','loanFmSystemData','updatePricingLoanRequiredHighlights']) vm.runInContext(functionSource(name), ctx);
+  assert.deepEqual({...ctx.loanFmSystemData()}, {model:'Roger Test', serial:'FM123', value:''});
+  assert.equal(ctx.updatePricingLoanRequiredHighlights().length, 0);
+  ctx.loanFmSerialInput.value = 'brak';
+  assert.equal(ctx.updatePricingLoanRequiredHighlights()[0], ctx.loanFmSerialInput);
+  ctx.loanFmSerialInput.value = 'FM123';
+  ctx.loanFmValueInput.value = '-20';
+  assert.equal(ctx.updatePricingLoanRequiredHighlights()[0], ctx.loanFmValueInput);
+  assert.match(functionSource('renderPricingLoan'), /visibleDevices\.push\(\{ \.\.\.fmSystem, side: "fm" \}\)/);
+  assert.match(functionSource('restorePricingLoanFromHistory'), /historyEntry\.fmSystem\?\.serial/);
 });

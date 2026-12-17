@@ -25,6 +25,52 @@ returns text language sql immutable set search_path = pg_catalog as $$
     'ĄĆĘŁŃÓŚŹŻ','ąćęłńóśźż'));
 $$;
 
+create or replace function public.satis_loan_equipment_serials(data jsonb)
+returns text[] language sql immutable set search_path = pg_catalog as $$
+  select array[
+    public.satis_device_loan_serial(data #>> '{rightDevice,serial}'),
+    public.satis_device_loan_serial(data #>> '{leftDevice,serial}'),
+    public.satis_device_loan_serial(data->>'chargerSerial'),
+    public.satis_device_loan_serial(data #>> '{fmSystem,serial}')
+  ] || coalesce((
+    select array_agg(public.satis_device_loan_serial(d.item->>'serial'))
+    from jsonb_array_elements(case when jsonb_typeof(data->'devices') = 'array' then data->'devices' else '[]'::jsonb end) d(item)
+    where (data->>'rightDevice' is null and lower(d.item->>'side') like '%praw%')
+       or (data->>'leftDevice' is null and lower(d.item->>'side') like '%lew%')
+  ), array[]::text[]);
+$$;
+
+-- Protect FM serials across workstations without replacing the existing contract guards.
+create or replace function public.satis_check_fm_handover()
+returns trigger language plpgsql security definer set search_path = pg_catalog as $$
+declare
+  new_fm text := public.satis_device_loan_serial(new.data #>> '{fmSystem,serial}');
+  serials text[] := public.satis_loan_equipment_serials(new.data);
+  new_started date := public.satis_device_loan_date(coalesce(nullif(new.data->>'periodFrom',''),new.data->>'date'));
+  new_returned date := public.satis_device_loan_date(new.data->>'returnDate');
+begin
+  if new.data->'fmSystem' is not null and new.data->'fmSystem' <> 'null'::jsonb and (
+    btrim(coalesce(new.data #>> '{fmSystem,model}',''))='' or new_fm in ('','BRAK','BRAKNUMERU','NIEDOTYCZY','NIEZNANY')
+  ) then raise exception 'System FM wymaga modelu i numeru seryjnego.' using errcode = '23514';end if;
+  if new_fm<>'' and (select count(*) from unnest(serials) as s(serial) where serial=new_fm)>1 then
+    raise exception 'Ten sam numer seryjny wpisano w kilku pozycjach umowy.' using errcode = '23514';
+  end if;
+  if not exists (select 1 from unnest(serials) as s(serial) where serial not in ('','BRAK','BRAKNUMERU','NIEDOTYCZY','NIEZNANY')) then return new; end if;
+  perform pg_advisory_xact_lock(731826, 1);
+  if exists (
+    select 1 from public.loan_contracts c
+    cross join lateral (select public.satis_device_loan_serial(c.data #>> '{fmSystem,serial}') as fm,
+      public.satis_device_loan_date(coalesce(nullif(c.data->>'periodFrom',''),c.data->>'date')) as started,
+      public.satis_device_loan_date(c.data->>'returnDate') as returned) prior
+    where c.id<>new.id and (
+      (new_fm<>'' and new_fm=any(public.satis_loan_equipment_serials(c.data)))
+      or (prior.fm not in ('','BRAK','BRAKNUMERU','NIEDOTYCZY','NIEZNANY') and prior.fm=any(serials))
+    ) and (prior.returned<=new_started) is not true and (new_returned<=prior.started) is not true
+  ) then raise exception 'Numer seryjny systemu FM ma już wypożyczenie w tym terminie. Sprawdź datę faktycznego zwrotu.' using errcode = '23514';end if;
+  return new;
+end;
+$$;
+
 create or replace function public.satis_check_device_loan_sale()
 returns trigger language plpgsql security definer
 set search_path = pg_catalog, public as $$
@@ -61,16 +107,7 @@ begin
   -- The write API and the loan trigger share this lock across workstations.
   perform pg_advisory_xact_lock(731826, 1);
   with active as (
-    select public.satis_device_loan_name(c.data->>'customer') as customer, array[
-      public.satis_device_loan_serial(c.data #>> '{rightDevice,serial}'),
-      public.satis_device_loan_serial(c.data #>> '{leftDevice,serial}'),
-      public.satis_device_loan_serial(c.data->>'chargerSerial')
-    ] || coalesce((
-      select array_agg(public.satis_device_loan_serial(d.item->>'serial'))
-      from jsonb_array_elements(case when jsonb_typeof(c.data->'devices') = 'array' then c.data->'devices' else '[]'::jsonb end) d(item)
-      where (c.data->>'rightDevice' is null and lower(d.item->>'side') like '%praw%')
-         or (c.data->>'leftDevice' is null and lower(d.item->>'side') like '%lew%')
-    ), array[]::text[]) as serials
+    select public.satis_device_loan_name(c.data->>'customer') as customer, public.satis_loan_equipment_serials(c.data) as serials
     from public.loan_contracts c
     cross join lateral (select
       public.satis_device_loan_date(coalesce(nullif(btrim(c.data->>'periodFrom'),''),c.data->>'date')) as started,
@@ -97,7 +134,12 @@ end;
 $$;
 
 revoke all on function public.satis_device_loan_date(text), public.satis_device_loan_serial(text),
-  public.satis_device_loan_name(text), public.satis_check_device_loan_sale() from public, anon, authenticated;
+  public.satis_device_loan_name(text), public.satis_loan_equipment_serials(jsonb), public.satis_check_fm_handover(),
+  public.satis_check_device_loan_sale() from public, anon, authenticated;
+
+drop trigger if exists satis_fm_loan_handover_guard on public.loan_contracts;
+create trigger satis_fm_loan_handover_guard before insert or update on public.loan_contracts
+for each row execute function public.satis_check_fm_handover();
 
 drop trigger if exists satis_device_loan_sale_guard on public.device_records;
 create trigger satis_device_loan_sale_guard before insert or update on public.device_records

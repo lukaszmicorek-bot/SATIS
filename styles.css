@@ -17179,6 +17179,7 @@ textarea {
   background: #fff1df;
 }
 .loan-charger-badge svg { width: 16px; height: 16px; fill: currentColor; }
+.loan-active-equipment-line .loan-fm-badge { color: #226059; background: #e6f4f1; }
 .loan-active-equipment-line .serial-pill-number { margin: 0; color: inherit; font-size: inherit; line-height: 1.2; }
 .loan-active-equipment-line .serial-pill:hover { background: #f0f7fa; }
 .loan-active-equipment-line .serial-pill.copied { background: #f2faf5; box-shadow: inset 0 0 0 1px #dfede5; }

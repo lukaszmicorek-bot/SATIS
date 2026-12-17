@@ -18,6 +18,7 @@ class Element {
       remove: (name) => { this.className = this.className.split(' ').filter((value) => value !== name).join(' '); } };
   }
   get className() { return this.attrs.class || ''; }
+  get hidden() { return Object.hasOwn(this.attrs,'hidden'); }
   set className(value) { this.attrs.class = value; }
   get textContent() { return this.text + this.childNodes.map((child) => child.textContent).join(''); }
   set textContent(value) { this.text = value; this.childNodes = []; }
@@ -101,6 +102,16 @@ async function check() {
   ctx.loanPrintTestingRulesInput.checked = true;
   ctx.prepareLoanPrintCopies();
   assert.equal(preview.querySelectorAll(':scope > .loan-print-copy')[1].querySelectorAll('.loan-testing-information').length, 1);
+  rules.setAttribute('hidden','');
+  const fmLine = new Element('p', {}, 'System FM · FM123');
+  preview.append(fmLine);
+  ctx.prepareLoanPrintCopies();
+  for (const copy of preview.querySelectorAll(':scope > .loan-print-copy')) {
+    assert.match(copy.textContent,/System FM · FM123/);
+    assert.equal(copy.querySelectorAll('.loan-testing-information').length, 0);
+  }
+  fmLine.remove();
+  rules.removeAttribute('hidden');
   listeners.get('afterprint')();
   assert.equal(preview.querySelectorAll(':scope > .loan-print-copy').length, 0);
   assert.equal(preview.querySelectorAll('.loan-testing-information').length, 1);
@@ -160,7 +171,7 @@ choiceCtx.loanCustomerInput.value = '';
 choiceCtx.restoreLoanTestingRulesChoice(null);
 assert.equal(choice.checked, true);assert.equal(choice.dataset.manual, undefined);
 assert.match(source, /printTestingRules: typeof entry\.printTestingRules === "boolean" \? entry\.printTestingRules : null/);
-assert.match(extract('currentPricingLoanSnapshot'), /printTestingRules: loanPrintTestingRulesInput\?\.checked !== false/);
+assert.match(extract('currentPricingLoanSnapshot'), /printTestingRules: !fmOnly && loanPrintTestingRulesInput\?\.checked !== false/);
 assert.match(extract('restorePricingLoanFromHistory'), /restoreLoanTestingRulesChoice\(historyEntry\.printTestingRules\)/);
 assert.match(extract('startNewPricingLoan'), /restoreLoanTestingRulesChoice\(null\)/);
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');

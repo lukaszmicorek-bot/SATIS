@@ -775,6 +775,9 @@ const loanChargerSerialInput = document.querySelector("#loanChargerSerialInput")
 const loanChargerStateInput = document.querySelector("#loanChargerStateInput");
 const loanPrintTestingRulesInput = document.querySelector("#loanPrintTestingRulesInput");
 const loanChargerMissingValueInput = document.querySelector("#loanChargerMissingValueInput");
+const loanFmModelInput = document.querySelector("#loanFmModelInput");
+const loanFmSerialInput = document.querySelector("#loanFmSerialInput");
+const loanFmValueInput = document.querySelector("#loanFmValueInput");
 const loanIssueNotesInput = document.querySelector("#loanIssueNotesInput");
 const loanReturnDateInput = document.querySelector("#loanReturnDateInput");
 const loanDepositReturnDateInput = document.querySelector("#loanDepositReturnDateInput");
@@ -5582,16 +5585,16 @@ function nearbyEntryWarningData(source) {
         id: activePricingLoanHistoryId,
         date: loanDateInput?.value,
         customer: loanCustomerInput?.value,
-        serials: [loanRightSerialInput?.value, loanLeftSerialInput?.value, loanChargerSerialInput?.value]
+        serials: [loanRightSerialInput?.value, loanLeftSerialInput?.value, loanChargerSerialInput?.value, loanFmSerialInput?.value]
       },
       entries: pricingLoanHistory.map((entry) => ({
         id: entry.id, date: entry.date, customer: entry.customer,
         reference: `Umowa ${entry.number || "bez numeru"}`,
-        model: [entry.rightDevice?.model, entry.leftDevice?.model, entry.charger].filter(Boolean).join(" / "),
-        serials: [entry.rightDevice?.serial, entry.leftDevice?.serial, entry.chargerSerial].filter(Boolean)
+        model: [entry.rightDevice?.model, entry.leftDevice?.model, entry.charger, entry.fmSystem?.model].filter(Boolean).join(" / "),
+        serials: [entry.rightDevice?.serial, entry.leftDevice?.serial, entry.chargerSerial, entry.fmSystem?.serial].filter(Boolean)
       })),
       customerInput: loanCustomerInput,
-      serialInputs: [loanRightSerialInput, loanLeftSerialInput, loanChargerSerialInput]
+      serialInputs: [loanRightSerialInput, loanLeftSerialInput, loanChargerSerialInput, loanFmSerialInput]
     };
   }
   return {
@@ -7951,7 +7954,7 @@ function customerRelationEntries() {
     customer: entry.customer,
     date: entry.date || entry.periodFrom,
     detail: [entry.number ? `nr ${entry.number}` : "", pricingLoanHistoryDeviceLabel(entry), entry.periodFrom && entry.periodTo ? `${formatDate(entry.periodFrom)} - ${formatDate(entry.periodTo)}` : ""].filter(Boolean).join(" | "),
-    searchValues: [entry.phone, entry.rightDevice?.model, entry.rightDevice?.serial, entry.leftDevice?.model, entry.leftDevice?.serial, entry.charger, entry.chargerSerial],
+    searchValues: [entry.phone, entry.rightDevice?.model, entry.rightDevice?.serial, entry.leftDevice?.model, entry.leftDevice?.serial, entry.charger, entry.chargerSerial, entry.fmSystem?.model, entry.fmSystem?.serial],
     open: () => {
       switchPricingView("loan");
       restorePricingLoanFromHistory(entry);
@@ -11566,6 +11569,13 @@ function normalizeLoanChargerState(value) {
   return normalize(state).trim() === "wydano" ? "sprawna" : state;
 }
 
+function normalizeLoanFmSystem(value) {
+  const model = normalizeLoanHistoryText(value?.model);
+  const serial = normalizeLoanHistoryText(value?.serial).toLocaleUpperCase("pl-PL");
+  const worth = normalizeLoanHistoryText(value?.value);
+  return model || serial || worth ? { model, serial, value: worth } : null;
+}
+
 function pricingLoanHistoryEntryHasContent(entry) {
   return Boolean(
     normalizeLoanHistoryText(entry?.number) ||
@@ -11573,7 +11583,7 @@ function pricingLoanHistoryEntryHasContent(entry) {
     hasLoanDeviceData(entry?.rightDevice || {}) ||
     hasLoanDeviceData(entry?.leftDevice || {}) ||
     normalizeLoanHistoryText(entry?.charger) ||
-    normalizeLoanHistoryText(entry?.chargerSerial)
+    normalizeLoanHistoryText(entry?.chargerSerial) || entry?.fmSystem
   );
 }
 
@@ -11672,6 +11682,7 @@ function normalizePricingLoanHistoryEntry(entry) {
     phone: normalizeLoanHistoryText(entry.phone),
     rightDevice,
     leftDevice,
+    ...(entry.fmSystem ? { fmSystem: normalizeLoanFmSystem(entry.fmSystem) } : {}),
     charger: normalizeLoanHistoryText(entry.charger),
     chargerSerial: normalizeLoanHistoryText(entry.chargerSerial).toLocaleUpperCase("pl-PL"),
     chargerState: (normalizeLoanHistoryText(entry.charger) || normalizeLoanHistoryText(entry.chargerSerial))
@@ -11711,12 +11722,13 @@ function pricingLoanHistoryDevices(entry) {
     serial: String(entry?.chargerSerial ?? "").trim(),
     purpose: ""
   };
-  return [entry?.rightDevice, entry?.leftDevice, chargerDevice]
+  const fmDevice = entry?.fmSystem && { ...entry.fmSystem, side: "fm" };
+  return [entry?.rightDevice, entry?.leftDevice, chargerDevice, fmDevice]
     .map((device) => ({
       device,
       serial: normalizeSerialNumber(device?.serial),
       serialKey: serialDuplicateKey(device?.serial),
-      kind: device?.side === "charger" ? "charger" : "device"
+      kind: device?.side === "charger" ? "charger" : device?.side === "fm" ? "fm" : "device"
     }))
     .filter((item) => item.serialKey && !/^(?:BRAK|BRAKNUMERU|NIEDOTYCZY|NIEZNANY)$/u.test(item.serialKey));
 }
@@ -11725,6 +11737,7 @@ function latestPricingLoanBySerial(entries = pricingLoanHistory) {
   const assignments = new Map();
   normalizePricingLoanHistory(entries).forEach((entry) => {
     pricingLoanHistoryDevices(entry).forEach((item) => {
+      if (item.kind === "fm") return;
       if (!assignments.has(item.serialKey)) assignments.set(item.serialKey, { entry, ...item });
     });
   });
@@ -11965,7 +11978,8 @@ function pricingLoanSnapshotKey(entry) {
     leftDevice.model,
     leftDevice.serial,
     entry?.charger,
-    entry?.chargerSerial
+    entry?.chargerSerial,
+    ...(entry?.fmSystem ? [entry.fmSystem.model, entry.fmSystem.serial] : [])
   ].map((value) => normalize(value)).join("|");
 }
 
@@ -11975,6 +11989,10 @@ function pricingLoanSemanticKey(entry) {
     .map((device) => serialDuplicateKey(device.serial) || normalize(device.model));
   const charger = serialDuplicateKey(entry?.chargerSerial) || normalize(entry?.charger);
   if (charger && !/^(?:brak|braknumeru|niedotyczy|nieznany)$/u.test(charger)) devices.push(charger);
+  if (entry?.fmSystem) {
+    const fm = serialDuplicateKey(entry.fmSystem.serial) || normalize(entry.fmSystem.model);
+    if (fm) devices.push(fm);
+  }
   devices
     .sort();
   return [
@@ -12000,9 +12018,9 @@ function pricingLoanHandoverIssues(entry, history, demos, ignoredId = "") {
   if (end && start && end < start) issues.push("Data zwrotu nie może być wcześniejsza niż rozpoczęcie wypożyczenia.");
   if (end && end > todayInputValue()) issues.push("Data faktycznego zwrotu nie może być w przyszłości.");
   if (new Set(devices.map(({ serialKey }) => serialKey)).size !== devices.length) {
-    issues.push("Ten sam numer seryjny wpisano po obu stronach umowy lub przy ładowarce. Każde urządzenie musi mieć własny numer.");
+    issues.push("Ten sam numer seryjny wpisano w kilku pozycjach umowy. Każde urządzenie musi mieć własny numer.");
   }
-  devices.forEach(({ serial, serialKey }) => {
+  devices.forEach(({ serial, serialKey, kind }) => {
     history.filter((other) => other.id !== ignoredId).forEach((other) => {
       if (!loanHandoverDevices(other).some((device) => device.serialKey === serialKey)) return;
       const otherStart = isoDateForSave(other.periodFrom || other.date);
@@ -12014,7 +12032,7 @@ function pricingLoanHandoverIssues(entry, history, demos, ignoredId = "") {
         ? `${serial}: okres nachodzi na umowę ${other.number || "bez numeru"} (${other.customer || "brak osoby"}), zwrot ${formatDate(otherEnd)}. Sprawdź daty.`
         : `${serial}: umowa ${other.number || "bez numeru"} (${other.customer || "brak osoby"}) nie ma daty zwrotu. Najpierw zapisz rzeczywisty zwrot na tej umowie.`);
     });
-    if (end) return;
+    if (end || kind === "fm") return;
     const customerKey = customerNameLookupKey(entry.customer);
     demos.filter((record) => serialDuplicateKey(record.serialNumber) === serialKey).forEach((record) => {
       const completed = completedDemoLoanEntry(record, entry.customer, start);
@@ -12038,14 +12056,15 @@ function renderLoanHandoverWarning() {
     customer: loanCustomerInput?.value || "",
     rightDevice: { serial: loanRightSerialInput?.value },
     leftDevice: { serial: loanLeftSerialInput?.value },
-    chargerSerial: loanChargerSerialInput?.value
+    chargerSerial: loanChargerSerialInput?.value,
+    fmSystem: { serial: loanFmSerialInput?.value }
   };
   const serials = loanHandoverDevices(draft);
   const issues = serials.length
     ? pricingLoanHandoverIssues(draft, pricingLoanHistory, demoRecords, activePricingLoanHistoryId)
       .filter((message) => serials.some(({ serial }) => message.startsWith(`${serial}:`)))
     : [];
-  [loanRightSerialInput, loanLeftSerialInput, loanChargerSerialInput].forEach((input) => {
+  [loanRightSerialInput, loanLeftSerialInput, loanChargerSerialInput, loanFmSerialInput].forEach((input) => {
     const serial = normalizeSerialNumber(input?.value);
     input?.classList.toggle("loan-handover-conflict", Boolean(serial && issues.some((message) => message.startsWith(`${serial}:`))));
   });
@@ -12207,6 +12226,10 @@ function currentPricingLoanSnapshot() {
   ensurePricingLoanDefaults();
   ensureLoanContractNumber();
   const now = new Date().toISOString();
+  const rightDevice = loanDeviceData("right");
+  const leftDevice = loanDeviceData("left");
+  const fmSystem = loanFmSystemData();
+  const fmOnly = fmSystem && !hasLoanDeviceData(rightDevice) && !hasLoanDeviceData(leftDevice);
   return {
     id: makeId(),
     createdAt: now,
@@ -12218,16 +12241,17 @@ function currentPricingLoanSnapshot() {
     city: normalizeLoanCityValue(loanInputValue(loanCityInput)),
     depositEnabled: Boolean(loanDepositEnabledInput?.checked),
     deposit: loanDepositEnabledInput?.checked ? loanInputValue(loanDepositInput) : "",
-    testingFee: pricingLoanTestingFee(),
-    printTestingRules: loanPrintTestingRulesInput?.checked !== false,
+    testingFee: fmOnly ? "0 zł" : pricingLoanTestingFee(),
+    printTestingRules: !fmOnly && loanPrintTestingRulesInput?.checked !== false,
     periodFrom: isoDateForSave(loanPeriodFromInput?.value) || loanInputValue(loanPeriodFromInput),
     periodTo: isoDateForSave(loanPeriodToInput?.value) || loanInputValue(loanPeriodToInput),
     customer: titleCaseName(loanInputValue(loanCustomerInput)),
     address: formatLoanAddress(loanInputValue(loanAddressInput), { final: true }),
     document: normalizeLoanIdentityValue(loanInputValue(loanDocumentInput)),
     phone: loanInputValue(loanPhoneInput),
-    rightDevice: loanDeviceData("right"),
-    leftDevice: loanDeviceData("left"),
+    rightDevice,
+    leftDevice,
+    fmSystem,
     charger: loanInputValue(loanChargerInput),
     chargerSerial: loanInputValue(loanChargerSerialInput).toLocaleUpperCase("pl-PL"),
     chargerState: (loanInputValue(loanChargerInput) || loanInputValue(loanChargerSerialInput))
@@ -12308,7 +12332,7 @@ async function saveCurrentPricingLoanToHistory({ silent = false } = {}) {
 
     const snapshot = normalizePricingLoanHistoryEntry(currentPricingLoanSnapshot());
     if (!snapshot) {
-      if (!silent) alert("Uzupełnij osobę lub aparat słuchowy, żeby zapisać umowę w historii.");
+      if (!silent) alert("Uzupełnij dane osoby i wypożyczanego sprzętu, żeby zapisać umowę w historii.");
       return null;
     }
 
@@ -12467,6 +12491,9 @@ function restorePricingLoanFromHistory(entry) {
   setLoanSnapshotInput(loanChargerSerialInput, historyEntry.chargerSerial, { upper: true });
   setLoanSnapshotInput(loanChargerStateInput, historyEntry.chargerState);
   setLoanSnapshotInput(loanChargerMissingValueInput, historyEntry.chargerMissingValue);
+  setLoanSnapshotInput(loanFmModelInput, historyEntry.fmSystem?.model);
+  setLoanSnapshotInput(loanFmSerialInput, historyEntry.fmSystem?.serial, { upper: true });
+  setLoanSnapshotInput(loanFmValueInput, historyEntry.fmSystem?.value);
   setLoanSnapshotInput(loanIssueNotesInput, historyEntry.issueNotes);
   setLoanSnapshotInput(loanReturnDateInput, historyEntry.returnDate, { date: true });
   restoreLoanFollowUp(historyEntry.followUp);
@@ -12548,6 +12575,7 @@ function pricingLoanHistoryDeviceLabel(entry) {
     entry?.chargerState
   ].filter(Boolean).join(" · ");
   if (charger) devices.push(charger);
+  if (entry.fmSystem) devices.push(["System FM", entry.fmSystem.model, entry.fmSystem.serial].filter(Boolean).join(" · "));
   return devices.join(" | ");
 }
 
@@ -12562,7 +12590,10 @@ function pricingLoanHistorySearchText(entry) {
     entry?.leftDevice?.serial,
     entry?.leftDevice?.manufacturer,
     entry?.charger,
-    entry?.chargerSerial
+    entry?.chargerSerial,
+    entry?.fmSystem && "System FM",
+    entry?.fmSystem?.model,
+    entry?.fmSystem?.serial
   ].filter(Boolean).join(" "));
 }
 
@@ -12624,7 +12655,8 @@ function pricingLoanDataIssues(entry, indexes = null) {
   }
   if (entry.returnDate) return [...new Set(structuralIssues)];
 
-  pricingLoanHistoryDevices(entry).forEach(({ serial, serialKey }) => {
+  pricingLoanHistoryDevices(entry).forEach(({ serial, serialKey, kind }) => {
+    if (kind === "fm") return;
     const demoRecord = indexes ? indexes.demoBySerial.get(serialKey) : demoRecords.find((record) => serialDuplicateKey(record.serialNumber) === serialKey);
     const deviceRecord = indexes ? indexes.deviceBySerial.get(serialKey) : records.find((record) => serialDuplicateKey(record.serialNumber) === serialKey);
     if (!demoRecord) {
@@ -12857,6 +12889,20 @@ function createActiveLoanEquipment(entry) {
     charger.append(chargerIcon, chargerLabel);
     if (entry.chargerSerial) charger.append(createSerialPill(entry.chargerSerial));
     equipment.append(charger);
+  }
+  if (entry.fmSystem) {
+    const line = document.createElement("div");
+    line.className = "loan-active-equipment-line";
+    const badge = document.createElement("span");
+    badge.className = "loan-side-badge loan-fm-badge";
+    badge.textContent = "FM";
+    badge.title = "System FM";
+    const label = document.createElement("span");
+    label.className = "loan-active-equipment-label";
+    label.textContent = entry.fmSystem.model || "System FM";
+    line.append(badge, label);
+    if (entry.fmSystem.serial) line.append(createSerialPill(entry.fmSystem.serial));
+    equipment.append(line);
   }
   return equipment;
 }
@@ -13280,7 +13326,7 @@ function showPricingHistoryPreview(kind, entry) {
     appendPricingHistoryPreviewField(summary, "Pobrano", saved.testingFee);
     appendPricingHistoryPreviewField(summary, "Data zwrotu", formatDate(saved.returnDate));
     const followUp = loanFollowUpSummary(saved.followUp);
-    if (followUp) appendPricingHistoryPreviewField(summary, `${loanReturnLabel([saved.rightDevice, saved.leftDevice].filter(hasLoanDeviceData).length)} · wewnętrzne`, followUp);
+    if (followUp) appendPricingHistoryPreviewField(summary, `${saved.fmSystem ? "Zwrot sprzętu" : loanReturnLabel([saved.rightDevice, saved.leftDevice].filter(hasLoanDeviceData).length)} · wewnętrzne`, followUp);
     if (saved.followUp.notes) appendPricingHistoryPreviewField(summary, "Uwagi przy zwrocie · wewnętrzne", saved.followUp.notes)
       .classList.add("pricing-history-preview-notes");
     if (saved.depositEnabled) appendPricingHistoryPreviewField(summary, "Zwrot kaucji", formatDate(saved.depositReturnDate));
@@ -13293,6 +13339,12 @@ function showPricingHistoryPreview(kind, entry) {
     if (saved.charger || saved.chargerSerial) {
       const row = document.createElement("p");
       row.textContent = `Ładowarka: ${[saved.charger, saved.chargerSerial ? `nr seryjny ${saved.chargerSerial}` : "", saved.chargerState, saved.chargerMissingValue].filter(Boolean).join(" | ")}`;
+      items.append(row);
+    }
+    if (saved.fmSystem) {
+      const { model, serial, value } = saved.fmSystem;
+      const row = document.createElement("p");
+      row.textContent = `System FM: ${[model, serial && `nr seryjny ${serial}`, value && `wartość brutto ${value}`].filter(Boolean).join(" | ")}`;
       items.append(row);
     }
     if (saved.issueNotes) appendPricingHistoryPreviewField(summary, "Stan / uwagi", saved.issueNotes);
@@ -14792,6 +14844,10 @@ function loanDeviceData(side) {
   };
 }
 
+function loanFmSystemData() {
+  return normalizeLoanFmSystem({ model: loanInputValue(loanFmModelInput), serial: loanInputValue(loanFmSerialInput), value: loanInputValue(loanFmValueInput) });
+}
+
 function hasLoanDeviceData(device) {
   return Boolean(device.model || device.serial || device.manufacturer || device.value);
 }
@@ -15247,6 +15303,9 @@ function startNewPricingLoan() {
     loanChargerInput,
     loanChargerSerialInput,
     loanChargerMissingValueInput,
+    loanFmModelInput,
+    loanFmSerialInput,
+    loanFmValueInput,
     loanReturnDateInput,
     loanDepositReturnDateInput,
     loanDeductionsInput,
@@ -15276,7 +15335,7 @@ function renderPricingLoanEquipment(devices) {
   if (!loanEquipmentBody) return;
   const rows = devices.map((device) => {
     const row = document.createElement("tr");
-    appendOfferCell(row, { prawe: "Prawy", lewe: "Lewy" }[device.side] || device.side);
+    appendOfferCell(row, { prawe: "Prawy", lewe: "Lewy", fm: "System FM" }[device.side] || device.side);
     const modelCell = appendOfferCell(row, device.model);
     const purpose = normalizeLoanDemoPurpose(device.purpose);
     if (purpose) {
@@ -15327,6 +15386,7 @@ function updatePricingLoanRequiredHighlights() {
   });
 
   if (!pricingLoanValidationRequested) {
+    [loanFmModelInput, loanFmSerialInput, loanFmValueInput].forEach(input => setMissing(input, false));
     primaryInputs.forEach((input) => setMissing(input, false));
     deviceSides.forEach(({ inputs }) => {
       [inputs.device, inputs.serial, inputs.manufacturer, inputs.value]
@@ -15339,9 +15399,14 @@ function updatePricingLoanRequiredHighlights() {
 
   primaryInputs.forEach((input) => setMissing(input, !loanInputValue(input)));
   const hasStartedDevice = deviceSides.some(({ hasAnyValue }) => hasAnyValue);
+  const fmSystem = loanFmSystemData();
+  setMissing(loanFmModelInput, Boolean(fmSystem && !fmSystem.model));
+  setMissing(loanFmSerialInput, Boolean(fmSystem && /^(?:BRAK|BRAKNUMERU|NIEDOTYCZY|NIEZNANY)?$/u.test(serialDuplicateKey(fmSystem.serial))));
+  const fmValue = fmSystem?.value ? normalizePricingPrice(fmSystem.value) : null;
+  setMissing(loanFmValueInput, fmValue === "" || fmValue < 0);
 
   deviceSides.forEach(({ inputs, hasAnyValue }) => {
-    if (!hasStartedDevice) {
+    if (!hasStartedDevice && !fmSystem) {
       setMissing(inputs.device, true);
       [inputs.serial, inputs.manufacturer, inputs.value].forEach((input) => setMissing(input, false));
       return;
@@ -15431,13 +15496,23 @@ function renderPricingLoan() {
     value: device.value || "-"
   }));
   const equipmentCount = activeDevices.length;
+  const fmSystem = loanFmSystemData();
+  const fmOnly = fmSystem && !equipmentCount;
+  if (fmSystem) visibleDevices.push({ ...fmSystem, side: "fm" });
+  pricingLoanView.querySelectorAll("[data-loan-apparatus-only]").forEach(element => { element.hidden = Boolean(fmOnly); });
+  pricingLoanView.querySelectorAll(".loan-testing-information").forEach(element => {
+    element.hidden = Boolean(fmOnly) || loanPrintTestingRulesInput?.checked === false;
+  });
+  const sideHeading = document.getElementById("loanEquipmentSideHeading");
+  if (sideHeading) sideHeading.textContent = fmSystem ? "Pozycja" : "Strona";
   const followUpTitle = document.getElementById("loanFollowUpTitle");
-  if (followUpTitle) followUpTitle.textContent = `${loanReturnLabel(equipmentCount)} · informacje wewnętrzne`;
+  if (followUpTitle) followUpTitle.textContent = `${fmSystem ? "Zwrot sprzętu" : loanReturnLabel(equipmentCount)} · informacje wewnętrzne`;
   const equipmentLabel = equipmentCount > 1 ? "Aparaty słuchowe" : "Aparat słuchowy";
   if (loanFormEquipmentTitle) loanFormEquipmentTitle.textContent = equipmentLabel;
-  if (loanEquipmentTitle) loanEquipmentTitle.textContent = equipmentLabel;
+  if (loanEquipmentTitle) loanEquipmentTitle.textContent = fmOnly ? "System FM" : fmSystem ? "Wypożyczany sprzęt" : equipmentLabel;
   if (loanDocumentTitle) {
-    loanDocumentTitle.textContent = equipmentCount > 1
+    loanDocumentTitle.textContent = fmOnly ? "Umowa bezpłatnego użyczenia systemu FM"
+      : fmSystem ? "Umowa bezpłatnego użyczenia sprzętu do testowania" : equipmentCount > 1
       ? "Umowa bezpłatnego użyczenia aparatów słuchowych do testowania"
       : "Umowa bezpłatnego użyczenia aparatu słuchowego do testowania";
   }
@@ -15448,7 +15523,7 @@ function renderPricingLoan() {
   setLoanOutput("city", loanInputValue(loanCityInput));
   setLoanOutput("period", periodText);
   setLoanMoneyOutput("deposit", loanInputValue(loanDepositInput) || "0 zł");
-  setLoanMoneyOutput("testingFee", pricingLoanTestingFee());
+  setLoanMoneyOutput("testingFee", fmOnly ? "0 zł" : pricingLoanTestingFee());
   setLoanOutput("customer", titleCaseName(loanInputValue(loanCustomerInput)));
   setLoanOutput("address", formatLoanAddress(loanInputValue(loanAddressInput), { final: true }));
   setLoanOutput("document", normalizeLoanIdentityValue(loanInputValue(loanDocumentInput)));
@@ -15456,12 +15531,13 @@ function renderPricingLoan() {
   setLoanOutput("charger", loanInputValue(loanChargerInput));
   setLoanOutput("chargerSerial", loanInputValue(loanChargerSerialInput).toLocaleUpperCase("pl-PL"));
   const hasCharger = Boolean(loanInputValue(loanChargerInput) || loanInputValue(loanChargerSerialInput));
+  pricingLoanView.querySelectorAll("[data-loan-charger-summary]").forEach(row => { row.hidden = !hasCharger; });
   const chargerState = hasCharger ? normalizeLoanChargerState(loanInputValue(loanChargerStateInput)) : "";
   setLoanOutput("chargerState", chargerState);
   pricingLoanView?.querySelectorAll("[data-loan-charger-state]").forEach(row => { row.hidden = !chargerState; });
   setLoanMoneyOutput("chargerMissingValue", loanInputValue(loanChargerMissingValueInput));
   setLoanOutput("issueNotes", issueNotes);
-  setLoanOutput("issueProtocol", `${issueNotes}; instrukcja${hasCharger ? ", ładowarka" : ""}`);
+  setLoanOutput("issueProtocol", `${issueNotes}; instrukcja${hasCharger ? ", ładowarka" : ""}${fmSystem ? ", system FM" : ""}`);
   setLoanOutput("returnProtocol", `Data: ${returnDate || "-"}`);
   setLoanOutput("depositReturnDate", loanDateText(loanDepositReturnDateInput));
   renderPricingLoanEquipment(visibleDevices);
@@ -15494,7 +15570,7 @@ function prepareLoanPrintCopies() {
     Array.from(template.childNodes).forEach((child) => copy.append(child.cloneNode(true)));
     copy.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
     copy.querySelectorAll("[data-loan-out]").forEach((element) => element.removeAttribute("data-loan-out"));
-    if (!testingRules) copy.querySelectorAll(".loan-testing-information").forEach((section) => section.remove());
+    copy.querySelectorAll(".loan-testing-information").forEach(section => { if (!testingRules || section.hidden) section.remove(); });
     const heading = document.createElement("p");
     heading.className = "loan-print-copy-label";
     heading.textContent = label;
@@ -19867,8 +19943,8 @@ function customerSameNameCount(customerKey) {
 
 function loanHistorySerials(entry) {
   const serials = Array.isArray(entry?.serials)
-    ? [...entry.serials, entry?.chargerSerial]
-    : [entry?.rightDevice?.serial, entry?.leftDevice?.serial, entry?.chargerSerial];
+    ? [...entry.serials, entry?.chargerSerial, entry?.fmSystem?.serial]
+    : [entry?.rightDevice?.serial, entry?.leftDevice?.serial, entry?.chargerSerial, entry?.fmSystem?.serial];
   return [...new Set(serials
     .map(serialDuplicateKey)
     .filter((serial) => serial && !/^(?:BRAK|BRAKNUMERU|NIEDOTYCZY|NIEZNANY)$/u.test(serial)))];
@@ -19905,6 +19981,7 @@ function loanHistoryItemsLabel(entry) {
     items.push(`Ładowarka: ${entry.charger || "—"}`);
     if (entry.chargerSerial) items.push(`Nr seryjny: ${entry.chargerSerial}`);
   }
+  if (entry?.fmSystem) items.push([`System FM: ${entry.fmSystem.model || "—"}`, entry.fmSystem.serial && `Nr seryjny: ${entry.fmSystem.serial}`].filter(Boolean).join(" | "));
   return items.join(" | ");
 }
 
@@ -29608,12 +29685,13 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
       .join("\n");
     const charger = entry.charger || entry.chargerSerial
       ? `Ładowarka: ${entry.charger || "-"}${entry.chargerSerial ? ` (nr ${entry.chargerSerial})` : ""}` : "";
+    const fm = entry.fmSystem ? `System FM: ${entry.fmSystem.model || "-"}${entry.fmSystem.serial ? ` (nr ${entry.fmSystem.serial})` : ""}` : "";
     add(
       entry.periodTo,
       "loan",
       "Koniec umowy",
       entry.customer || "brak osoby",
-      [entry.customer || "brak osoby", devices, charger].filter(Boolean).join("\n"),
+      [entry.customer || "brak osoby", devices, charger, fm].filter(Boolean).join("\n"),
       entry.id || entry.number,
       currentDateLocationKey(entry.city) || currentDateLocationKey(entry.workstation)
     );
@@ -31201,6 +31279,9 @@ loanTestingFeeInputs.forEach(input => input.addEventListener("change", renderPri
   loanChargerSerialInput,
   loanChargerStateInput,
   loanChargerMissingValueInput,
+  loanFmModelInput,
+  loanFmSerialInput,
+  loanFmValueInput,
   loanIssueNotesInput,
   loanReturnDateInput,
   loanDepositReturnDateInput,
@@ -31247,6 +31328,7 @@ loanAddressInput?.addEventListener("blur", (event) => {
   updateLoanAddressValidity();
   renderPricingLoan();
 });
+loanFmSerialInput?.addEventListener("input", syncUppercaseTextInput);
 [loanRightSerialInput, loanLeftSerialInput, loanChargerSerialInput].forEach((input) => {
   input?.addEventListener("input", (event) => {
     event.target.value = event.target.value.toLocaleUpperCase("pl-PL");
@@ -32648,8 +32730,8 @@ function clientsCurrentSources() {
     status: record.status, open: () => { switchNotebook("repairs"); openRepairDialog(record); }}));
   normalizePricingLoanHistory(pricingLoanHistory).forEach(entry => add({type: "loan", id: entry.id, name: entry.customer,
     phone: entry.phone, address: entry.address, date: isoDateForSave(entry.date), location: currentDateLocationKey(entry.city) || currentDateLocationKey(entry.workstation),
-    kind: "Umowa wypożyczenia", model: [entry.rightDevice?.model, entry.leftDevice?.model, entry.charger].filter(Boolean).join(" · "),
-    serial: [entry.rightDevice?.serial, entry.leftDevice?.serial, entry.chargerSerial].filter(Boolean).join(" · "), number: entry.number,
+    kind: "Umowa wypożyczenia", model: [entry.rightDevice?.model, entry.leftDevice?.model, entry.charger, entry.fmSystem?.model].filter(Boolean).join(" · "),
+    serial: [entry.rightDevice?.serial, entry.leftDevice?.serial, entry.chargerSerial, entry.fmSystem?.serial].filter(Boolean).join(" · "), number: entry.number,
     status: entry.returnDate ? "Zakończona" : "Aktywna", workflow: { returnDate: entry.returnDate, periodFrom: isoDateForSave(entry.periodFrom), periodTo: entry.periodTo,
       followUp: { purchaseDecision: entry.followUp?.purchaseDecision || "", nfzStatus: entry.followUp?.nfzStatus || "" },
       outstandingDemo: demoRecords.some(record => customerNameLookupKey(record.currentUser) === customerNameLookupKey(entry.customer)

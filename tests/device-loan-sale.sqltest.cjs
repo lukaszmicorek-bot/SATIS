@@ -26,6 +26,16 @@ const {PGlite} = require(process.env.PGLITE_MODULE || '@electric-sql/pglite');
     await loan('future', {...active, rightDevice:{serial:'FUTURE'}, periodFrom:'2099-12-01'});
     await loan('legacy', {...active, rightDevice:null, devices:[{serial:'LEGACY',side:'prawe'}]});
     await loan('charger', {...active, rightDevice:null, chargerSerial:'CH001'});
+    const fm={...active,rightDevice:null,fmSystem:{model:'System testowy FM',serial:'FM001'}};
+    await loan('fm',fm);
+    await denied(loan('fm-repeat',{...fm,customer:'Inna Osoba'}),/systemu FM ma już wypożyczenie/);
+    await denied(loan('fm-as-device',{...active,rightDevice:{serial:'FM001'}}),/systemu FM ma już wypożyczenie/);
+    await denied(loan('fm-as-existing-device',{...fm,fmSystem:{model:'System testowy FM',serial:'AB123'}}),/systemu FM ma już wypożyczenie/);
+    await denied(loan('fm-internal',{...fm,rightDevice:{serial:'FM001'}}),/kilku pozycjach/);
+    await denied(loan('fm-no-serial',{...fm,fmSystem:{model:'System testowy FM'}}),/wymaga modelu i numeru/);
+    await denied(put('fm-sale',{serialNumber:'FM001',...sale}),/tylko dla osoby/);
+    await db.query("update loan_contracts set data=data || '{\"returnDate\":\"2020-01-15\"}'::jsonb where id='fm'");
+    await loan('fm-after-return',{...fm,customer:'Inna Osoba',periodFrom:'2020-01-15'});
     await put('prior-sale', {serialNumber:'AB123', ...sale}).then(
       () => assert.fail('guard must reject explicit wrong sale even from an admin'),
       error => assert.equal(error.code,'23514')
