@@ -1,5 +1,5 @@
 {
-  "app_version": "20261216-11",
+  "app_version": "20261217-1",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -23,8 +23,8 @@
       "sha256": "0a4c5ea3e0f47ebd4ad63057021376737bb203683e67cc31e561cf28ce354a49"
     },
     "app.js": {
-      "bytes": 2007423,
-      "sha256": "d2378ae7901d90da63c1c4c4c7644477ac30b4d408ea48232ce4ab678e3d1263"
+      "bytes": 2011515,
+      "sha256": "8f679b2e68a2a97a37c4226448175406dd7f630ef7be2e78cd387f875e50c992"
     },
     "apple-touch-icon.png": {
       "bytes": 8918,
@@ -63,16 +63,16 @@
       "sha256": "7dbb634a09c9e4d7496a74b9a4fcccb483ca0d4eb056aa7c27d9d547f0e39978"
     },
     "index.html": {
-      "bytes": 505308,
-      "sha256": "43a1c077fd4e425c35ecd9e70534b3a2e5fcbfce18c96b1681e1db4960882f73"
+      "bytes": 506036,
+      "sha256": "4e796d02a4e383cd700d77ecd3ce002c130e3055e9c81e2c0bcde4c2b6d241f7"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
       "sha256": "c268a6a40b8e9135e10f04ec11f53e9433637e5a0e8c8098e65b23092a9e6fc6"
     },
     "mail-merge.js": {
-      "bytes": 111249,
-      "sha256": "e8f22ba47b5beea1a8b7f6a54df0d9cff56e8e92803c07879ae9a0e7863398fd"
+      "bytes": 114345,
+      "sha256": "e60a0a5e9e84362d7f68e95c25e5b3b19fa29f1689b20617d45596b3fc8ac088"
     },
     "mail-merge/geography.json": {
       "bytes": 3641,
@@ -179,8 +179,8 @@
       "sha256": "b91671fc76a9de6f5a91f5dceb42ac880f4a788f5962e0fcc723e0e65f14c521"
     },
     "offline-sw.js": {
-      "bytes": 3485,
-      "sha256": "d1811e4267455206efb973441ee5a73b362c02d7238f97cf034a06edd4f808c9"
+      "bytes": 3484,
+      "sha256": "792dcc2b4766380cab8060ebf84601fb7b4c07cf36b7298f678416365f4e862a"
     },
     "offline-vault.js": {
       "bytes": 5688,
@@ -227,8 +227,8 @@
       "sha256": "388a158dd96891f27fd58d3191606f0c53707673c9e9557b36d345be37027b87"
     },
     "styles.css": {
-      "bytes": 502775,
-      "sha256": "f07fe48d950d9844004bcf6454916936e309cbf5799803ca058f0fa640c0d702"
+      "bytes": 503261,
+      "sha256": "d80b6f9c380f84ba4cfacdc759d0745a37d3ad468dc855a47dd70bb149285745"
     },
     "supabase-config.js": {
       "bytes": 227,

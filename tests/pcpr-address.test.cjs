@@ -14,7 +14,7 @@ function setup(){
     findPricingOfferRecord:()=>null,parsePcprAddress:()=>({}),formatPcprPostalCode:value=>value||'',normalizePcprCity:value=>value||'',
     pcprCityForPostalCode:()=>'',normalizeBooleanFlag:Boolean,normalizePricingPcprOffice:value=>value||'',normalizePcprPlace:value=>value||'',
     pcprPlaceForOffice:()=>'',formatPcprPhone:value=>value||'',normalizePricingPcprEar:value=>value||'',makeId:()=> 'test-id'});
-  for(const name of ['titleCaseName','pcprStreetAddressParts','fillPcprStreetForm','syncPcprStreetForm','pcprAddressLabel','normalizePricingPcprItem'])vm.runInContext(extract(name),ctx);
+  for(const name of ['titleCaseName','pcprStreetAddressParts','fillPcprStreetForm','syncPcprStreetForm','pcprAddressLabel','currentPcprYear','pcprYearFromData','normalizePricingPcprItem'])vm.runInContext(extract(name),ctx);
   return ctx;
 }
 test('simple legacy addresses split without losing Polish street names, house suffixes or apartment numbers',()=>{

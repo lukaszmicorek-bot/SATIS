@@ -824,6 +824,7 @@ const cancelPcprEditBtn = document.querySelector("#cancelPcprEditBtn");
 const pcprListCount = document.querySelector("#pcprListCount");
 const pcprList = document.querySelector("#pcprList");
 const pcprSearchInput = document.querySelector("#pcprSearchInput");
+const pcprYearFilter = document.querySelector("#pcprYearFilter");
 const resetPcprFiltersBtn = document.querySelector("#resetPcprFiltersBtn");
 const orderNumberInput = document.querySelector("#orderNumberInput");
 const orderDateInput = document.querySelector("#orderDateInput");
@@ -15775,6 +15776,49 @@ function syncPcprPlaceFromOffice({ force = false } = {}) {
   }
 }
 
+function currentPcprYear() {
+  return Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Warsaw", year: "numeric" }).format(new Date()));
+}
+
+function pcprYearFromData(year, timestamp) {
+  const explicit = Number(year);
+  if (Number.isInteger(explicit) && explicit >= 2025 && explicit <= 9999) return explicit;
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? currentPcprYear()
+    : Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Warsaw", year: "numeric" }).format(date));
+}
+
+function fillPcprYearOptions(select, preferred = currentPcprYear(), exclude = 0) {
+  if (!select) return;
+  const maxYear = Math.max(2030, currentPcprYear() + 1);
+  const options = [];
+  for (let year = maxYear; year >= 2025; year--) {
+    if (year === exclude) continue;
+    const option = document.createElement("option");
+    option.value = String(year);
+    option.textContent = String(year);
+    options.push(option);
+  }
+  select.replaceChildren(...options);
+  if (options.some(option => Number(option.value) === preferred)) select.value = String(preferred);
+}
+
+function choosePcprCopyYear(sourceYear) {
+  const dialog = document.querySelector("#pcprCopyYearDialog");
+  const select = document.querySelector("#pcprCopyTargetYear");
+  if (!dialog || !select || dialog.open) return Promise.resolve(null);
+  fillPcprYearOptions(select, currentPcprYear() === sourceYear ? sourceYear + 1 : currentPcprYear(), sourceYear);
+  dialog.returnValue = "";
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "copy" ? Number(select.value) : null), { once: true });
+    dialog.showModal();
+  });
+}
+
+function selectedPcprYear() {
+  return Number(pcprYearFilter?.value) || currentPcprYear();
+}
+
 function normalizePricingPcprItem(item) {
   if (!item || typeof item !== "object") return null;
   const savedAt = normalizeLoanHistoryText(item.savedAt || item.updatedAt || item.createdAt || new Date().toISOString());
@@ -15787,6 +15831,7 @@ function normalizePricingPcprItem(item) {
   const normalizedItem = {
     id: normalizeLoanHistoryText(item.id || makeId()),
     createdAt: normalizeLoanHistoryText(item.createdAt || savedAt),
+    year: pcprYearFromData(item.year, item.createdAt || savedAt),
     savedAt,
     savedBy: normalizeLoanHistoryText(item.savedBy || item.userEmail),
     workstation: normalizeLoanHistoryText(item.workstation),
@@ -15944,6 +15989,7 @@ function currentPricingPcprItemSnapshot() {
   return {
     id: existingEntry?.id || makeId(),
     createdAt: existingEntry?.createdAt || now,
+    year: existingEntry?.year || selectedPcprYear(),
     savedAt: now,
     savedBy: currentSupabaseUser?.email || "",
     workstation: currentWorkstationName(),
@@ -15970,6 +16016,9 @@ function setPcprOffice(value) {
 }
 
 function updatePcprFormMode() {
+  const indicator = document.querySelector("#pcprFormYear");
+  const existing = activePricingPcprEditId ? pricingPcprList.find(item => item.id === activePricingPcprEditId) : null;
+  if (indicator) indicator.textContent = `Rok wpisu: ${existing?.year || selectedPcprYear()}`;
   if (savePcprBtn) savePcprBtn.textContent = activePricingPcprEditId ? "Zapisz" : "Dodaj";
   if (cancelPcprEditBtn) cancelPcprEditBtn.hidden = !activePricingPcprEditId;
   pcprForm?.classList.toggle("editing", Boolean(activePricingPcprEditId));
@@ -16067,6 +16116,28 @@ async function togglePricingPcprDone(id, checked) {
     saveLocalPricingPcprList();
     renderPricingPcprList();
   } catch (error) { renderPricingPcprList(); alert(`Nie zapisano PCPR: ${error.message}`); }
+}
+
+async function copyPricingPcprItem(entry) {
+  if (!canManagePricingPcprList() || copyPricingPcprItem.pending) return;
+  const user = currentSupabaseUser;
+  copyPricingPcprItem.pending = true;
+  try {
+    const year = await choosePcprCopyYear(entry.year);
+    if (!year || year === entry.year || user !== currentSupabaseUser) return;
+    const source = pricingPcprList.find(item => item.id === entry.id);
+    if (!source) return;
+    const now = new Date().toISOString();
+    const copy = normalizePricingPcprItem({ ...source, id: makeId(), year, createdAt: now, savedAt: now, done: false,
+      savedBy: user?.email || "", workstation: currentWorkstationName() });
+    if (!copy || !await persistPricingPcprItem(copy) || user !== currentSupabaseUser) return;
+    pricingPcprList = [copy, ...pricingPcprList.filter(item => item.id !== copy.id)];
+    saveLocalPricingPcprList();
+    if (pcprYearFilter) pcprYearFilter.value = String(year);
+    renderPricingPcprList();
+  } catch (error) {
+    if (user === currentSupabaseUser) alert(`Nie skopiowano wpisu PCPR: ${error.message}`);
+  } finally { copyPricingPcprItem.pending = false; }
 }
 
 async function deletePricingPcprItem(id) {
@@ -16198,6 +16269,13 @@ function createPricingPcprItem(entry) {
   actions.append(editButton);
 
   if (canManagePricingPcprList()) {
+    const copyButton = document.createElement("button");
+    copyButton.type = "button";
+    copyButton.className = "reset-filters-btn pcpr-copy-btn";
+    copyButton.textContent = "Kopiuj";
+    copyButton.title = "Kopiuj wpis do innego roku";
+    copyButton.addEventListener("click", () => copyPricingPcprItem(entry));
+    actions.append(copyButton);
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "pcpr-remove-btn";
@@ -16269,31 +16347,31 @@ function resetPricingPcprFilters() {
   pricingPcprPlaceFilter = "";
   pricingPcprOfficeFilter = "";
   if (pcprSearchInput) pcprSearchInput.value = "";
+  if (pcprYearFilter?.options.length) pcprYearFilter.value = String(currentPcprYear());
   updatePcprFilterTabs();
   renderPricingPcprList();
 }
 
 function renderPricingPcprList() {
   if (!pcprList || !pcprListCount) return;
-  const allItems = normalizePricingPcprList(pricingPcprList);
+  if (pcprYearFilter && !pcprYearFilter.options.length) fillPcprYearOptions(pcprYearFilter);
+  const year = selectedPcprYear();
+  updatePcprFormMode();
+  const allItems = normalizePricingPcprList(pricingPcprList).filter(item => item.year === year);
   const list = filteredPricingPcprList(allItems);
-  const visible = historyRenderBatch(pcprList, list, JSON.stringify([pricingPcprPlaceFilter, pricingPcprOfficeFilter, pcprSearchInput?.value || ""]));
+  const visible = historyRenderBatch(pcprList, list, JSON.stringify([year, pricingPcprPlaceFilter, pricingPcprOfficeFilter, pcprSearchInput?.value || ""]));
   pcprListCount.textContent = list.length === allItems.length
     ? pricingPcprListCountLabel(list.length)
     : `${pricingPcprListCountLabel(list.length)} z ${allItems.length}`;
   if (!list.length) {
     const empty = document.createElement("p");
     empty.className = "loan-history-empty";
-    empty.textContent = allItems.length ? "Brak pozycji PCPR dla wybranych filtrów." : "Brak pozycji PCPR.";
+    empty.textContent = allItems.length ? "Brak pozycji PCPR dla wybranych filtrów." : `Brak pozycji PCPR w roku ${year}.`;
     pcprList.replaceChildren(empty);
     return;
   }
 
-  pcprList.replaceChildren(...yearGroupedListNodes(
-    visible,
-    createPricingPcprItem,
-    (entry) => entry.createdAt || entry.savedAt
-  ));
+  pcprList.replaceChildren(...visible.map(createPricingPcprItem));
   appendHistoryLoadMore(pcprList, list.length, visible.length, renderPricingPcprList);
 }
 
@@ -31049,6 +31127,7 @@ pcprOfficeTabs.forEach((button) => {
   });
 });
 resetPcprFiltersBtn?.addEventListener("click", resetPricingPcprFilters);
+pcprYearFilter?.addEventListener("change", renderPricingPcprList);
 pcprSearchInput?.addEventListener("input", debounce(renderPricingPcprList, SEARCH_DEBOUNCE_MS));
 updatePcprOfficeHint();
 updatePcprFilterTabs();
@@ -32684,6 +32763,7 @@ function initializeMailMergeModule() {
   mailMergeModule = window.SatisMailMerge.create({
     document, window, owner: canViewPrivateModules, access: canAccessMailMerge, user: () => currentSupabaseUser?.id || "",
     id: makeId,
+    currentYear: currentPcprYear, fillYears: fillPcprYearOptions, chooseCopyYear: choosePcprCopyYear,
     async importTemplate(file, options) {
       if (!canViewPrivateModules() || !currentSupabaseUser) throw new Error("Zmiana wzoru PDF jest dostępna tylko dla SATIS.");
       const importer = await import(`./mail-merge-pdf.mjs?v=${encodeURIComponent(CURRENT_APP_VERSION)}`);

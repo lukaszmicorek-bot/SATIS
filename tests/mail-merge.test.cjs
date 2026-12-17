@@ -107,6 +107,38 @@ function fixture(overrides={}) {
     click(text){const target=['Zapisz','Zapisz zmiany'].includes(text)?nodes.get('mailMergeSave'):buttons().find(button=>button.textContent===text || button.textContent.startsWith(text));assert.ok(target,text);return target.emit('click');}};
 }
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
+test('annual database opens at the current year, filters on the server and copies only reusable details into a new draft',async()=>{
+  const calls=[];
+  const source={id:'old',revision:4,application_year:2025,submitted:true,data:{firstName:'Jan',surname:'Testowy',personRole:'applicant',
+    pesel:'90010112349',city:'Żywiec',street:'Długa',house:'7',phone:'500 600 700',sameAddress:true,
+    orderNumber:'NFZ-OLD',monthlyIncome:'3000',bankAccount:'61109010140000071219812874',submissionChecklist:{referralValid:true}}};
+  const testApp=fixture({currentYear:()=>2026,fillYears:select=>{select.value='2026';},chooseCopyYear:async year=>{assert.equal(year,2025);return 2027;},
+    rpc:async(name,args)=>{
+      calls.push({name,args});
+      if(name==='satis_mail_merge_list')return {data:{rows:args.p_year===2025?[source]:[],total:args.p_year===2025?1:0,schemaVersion:15}};
+      if(name==='satis_mail_merge_detail')return {data:source};
+      return {data:{id:args.p_id,revision:1,duplicatePesel:true}};
+    }});
+  testApp.api.open();await tick();
+  const year=testApp.nodes.get('mailMergeYearFilter');
+  assert.equal(year.disabled,false);assert.equal(calls[0].args.p_year,2026);
+  year.value='2025';await year.emit('change');await tick();
+  assert.equal(calls.at(-1).args.p_year,2025);
+  await testApp.click('Kopiuj');
+  assert.match(testApp.nodes.get('mailMergeEditorTitle').textContent,/2027/);
+  assert.equal(testApp.nodes.get('mergefirstName').value,'Jan');
+  assert.equal(testApp.nodes.get('mergestreet').value,'Długa');
+  assert.equal(testApp.nodes.get('mergeorderNumber').value,'');
+  assert.equal(testApp.nodes.get('mergebankAccount').value,'');
+  assert.equal(testApp.nodes.get('mailMergeCheck-referralValid').checked,false);
+  await testApp.click('Zapisz roboczo');
+  const saved=calls.find(entry=>entry.name==='satis_mail_merge_write').args;
+  assert.notEqual(saved.p_id,source.id);assert.equal(saved.p_expected_revision,null);assert.equal(saved.p_data.applicationYear,2027);
+  assert.equal(saved.p_data.submitted,undefined);assert.equal(source.submitted,true);
+  assert.equal(calls.at(-1).args.p_year,2027);
+  assert.match(testApp.nodes.get('mailMergeMessage').textContent,/Zapisano roboczo.*Uwaga: ten sam PESEL.*2027/);
+  testApp.api.clear();
+});
 test('incapacity options mark the corresponding checkbox on page 3 only',()=>{
   for(const [incapacity,y] of Object.entries({'total-dependent':501,'farm-allowance':528.6,total:556.2,partial:570,farm:583.8,none:611.4})){
     assert.deepEqual(m.placements({incapacity}).filter(item=>item.field==='incapacity'),[{page:3,field:'incapacity',x:201.8,y,width:10,height:11,text:'X'}]);
@@ -395,7 +427,7 @@ test('database access is restricted to SATIS and gabinet, with no personal data 
   assert.equal((sql.match(/lower\(auth.jwt\(\)->>'email'\)='gabinet@pracowniasluchu.pl'/g)||[]).length,3);assert.match(sql,/Delete requires SATIS owner/);
   assert.match(sql,/force row level security/);assert.match(sql,/revoke all on public\.%I from public, anon, authenticated/);
   assert.match(sql,/req\.fingerprint is distinct from fp/);assert.match(sql,/revision is distinct from p_expected_revision/);
-  assert.match(sql,/unique index if not exists mail_merge_people_pesel_idx/);
+  assert.match(sql,/create index if not exists mail_merge_people_year_pesel_idx/);
   assert.doesNotMatch(sql,/drop table|truncate|delete from public\.(device_records|repair_records|loan_contracts)/i);
   assert.match(fs.readFileSync(path.join(root,'styles.css'),'utf8'),/@page mailMerge \{ size: A4 portrait; margin: 0; \}/);
 });

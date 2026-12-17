@@ -332,6 +332,7 @@
     let checklistPreviouslySaved = false, checklistValidationRequested = false;
     let geoPromise = null, geoIndex = null, postalSequence = 0, deferredPostal = false, rows = [], total = 0, offset = 0, editingId = "", editingRevision = null, newId = "";
     let dirty = false, busy = false, ready = false, printBusy = false, cleanupPrint = null, pendingPrint = null;
+    let editingYear = 0;
     let generation = 0, session = 0, readSequence = 0, geoSequence = 0, previewTimer, searchTimer, writeRequest = null;
     let autoPostal="", autoPostOffice="", addressPostal="", autoGender="", printPages=7, schemaVersion=0;
     let correspondenceSequence=0, correspondencePostal="", autoCorrespondencePostal="";
@@ -350,19 +351,21 @@
       for(const control of host.querySelectorAll("button"))control.disabled=value;
       for(const control of host.querySelectorAll(".mail-merge-submitted-check"))control.disabled=value||schemaVersion<13;
       for(const control of host.querySelectorAll(".mail-merge-print-selection"))control.disabled=value;
+      q("mailMergeYearFilter").disabled=value||schemaVersion<15;
       if(!value){q("mailMergePrevious").disabled=offset===0;q("mailMergeNext").disabled=offset+rows.length>=total;}
       updateConditionalFields();updateTemplateControls();updatePrintMode();
       if(!value && deferredPostal){deferredPostal=false;void syncCityFromPostal();}
     }
-    async function rpc(name,args={}) {
+    async function rpc(name,args={},allowMissing=false) {
       if(!authorized())throw new Error("Zaloguj się na konto SATIS lub gabinet.");
       const account=a.user(), epoch=session, result=await a.rpc(name,args);
       if(!authorized() || account!==a.user() || epoch!==session)throw new Error("Sesja została zakończona.");
       if(result.error){
         const code=result.error.code;
+        if(allowMissing&&["PGRST202","42883"].includes(code))return null;
         if(["PGRST202","PGRST205","42P01","42883"].includes(code)){ready=false;throw new Error("Baza PCPR Żywiec nie jest jeszcze uruchomiona. W SQL Editor Supabase uruchom plik supabase-mail-merge.sql, a następnie kliknij Odśwież listę.");}
         throw new Error(code==="PT409"?"Dane zmieniły się na innym komputerze. Wczytaj osobę ponownie przed zapisem."
-          :["PT423","23505"].includes(code)?"Osoba z tym numerem PESEL już istnieje. Wyszukaj i otwórz jej wpis."
+          :["PT423","23505"].includes(code)?"Osoba z tym numerem PESEL już istnieje dla tego roku. Wyszukaj i otwórz jej wpis."
           :code==="42501"?"Baza nie przyznała dostępu do PCPR Żywiec. Sprawdź uprawnienia."
           :code==="22023"?"Sprawdź dane osoby, PESEL i format wpisanych kwot."
           :"Baza nie potwierdziła operacji. Dane formularza pozostają bez zmian. Spróbuj ponownie.");
@@ -692,7 +695,8 @@
     function dirtyState(value=true) {
       dirty=value;q("mailMergeSave").classList.toggle("mail-merge-unsaved",value);
       q("mailMergeSave").textContent=value?"Zapisz zmiany":"Zapisz";
-      q("mailMergeEditorTitle").textContent=editingId?"Dane osoby · edycja":"Nowa osoba";
+      q("mailMergeEditorTitle").textContent=(editingId?"Dane osoby · edycja":"Nowa osoba")
+        +(schemaVersion>=15?` · ${editingYear||selectedYear()}`:"");
     }
     function pages(data, preview=false, count=printPages) {
       const fragment=document.createDocumentFragment(),marks=placements(data);let oversized=false;
@@ -752,7 +756,7 @@
     function reset() {
       correspondenceSequence++;correspondencePostal="";autoCorrespondencePostal="";
       q("mailMergeCorrespondenceChoices").replaceChildren();
-      generation++;geoSequence++;postalSequence++;deferredPostal=false;editingId="";editingRevision=null;newId="";writeRequest=null;autoPostal="";autoPostOffice="";addressPostal="";autoGender="";periodicDate="";
+      generation++;geoSequence++;postalSequence++;deferredPostal=false;editingId="";editingRevision=null;editingYear=0;newId="";writeRequest=null;autoPostal="";autoPostOffice="";addressPostal="";autoGender="";periodicDate="";
       fields.forEach(input=>{input.value="";if(input.type==="checkbox")input.checked=false;input.setCustomValidity("");input.removeAttribute("aria-invalid");});
       for(const input of disabilityChecks){input.checked=false;input.setCustomValidity("");}
       checklistPreviouslySaved=false;checklistValidationRequested=false;for(const input of checklist.values())input.checked=false;
@@ -764,7 +768,7 @@
       dirtyState(false);message("");updateAmounts();renderPreview();
     }
     function load(entry) {
-      reset();editingId=entry.id;editingRevision=entry.revision;
+      reset();editingId=entry.id;editingRevision=entry.revision;editingYear=Number(entry.application_year)||0;
       personal.forEach(key=>{fields.get(key).value=entry.data[key]||"";});fields.get("personRole").value||="applicant";
       for(const key of ["combinedDisability","disabilityCauseCount"])fields.get(key).value=entry.data[key]||"";
       const selected=selectedDisabilities(entry.data);for(const input of disabilityChecks)input.checked=selected.includes(input.value);
@@ -838,21 +842,27 @@
         caption.id=`mailMergeSubmitted-${entry.id}`;submitted.setAttribute("aria-describedby",caption.id);
         const mark=node("div","mail-merge-submitted-mark");mark.append(submitted,caption);
         submittedCell.append(mark);row.append(submittedCell);
-        const actions=node("td","mail-merge-actions");actions.append(button("Edytuj",()=>openEntry(entry)));if(a.owner())actions.append(button("Usuń",()=>deleteEntry(entry),"ghost mail-merge-delete"));row.append(actions);list.append(row);
+        const actions=node("td","mail-merge-actions");actions.append(button("Edytuj",()=>openEntry(entry)));
+        if(schemaVersion>=15&&a.chooseCopyYear){const copy=button("Kopiuj",()=>copyEntry(entry));copy.title="Kopiuj dane osoby do wniosku na inny rok";actions.append(copy);}
+        if(a.owner())actions.append(button("Usuń",()=>deleteEntry(entry),"ghost mail-merge-delete"));row.append(actions);list.append(row);
       }
       q("mailMergeEmpty").hidden=rows.length>0;renderCount();
       q("mailMergePrevious").disabled=busy||offset===0;q("mailMergeNext").disabled=busy||offset+rows.length>=total;
     }
     function renderCount(){q("mailMergeCount").textContent=`${total} osób · ${rows.filter(entry=>entry.selected).length} wybranych do wydruku${total>50?` · pozycje ${offset+1}–${offset+rows.length}`:""}`;}
+    function selectedYear(){return Number(q("mailMergeYearFilter").value)||a.currentYear?.()||new Date().getFullYear();}
     async function refresh() {
       if(!authorized())return;const sequence=++readSequence,epoch=session;
       try{
-        const result=await rpc("satis_mail_merge_list",{p_query:q("mailMergeListSearch").value.trim(),p_offset:offset});
+        const args={p_query:q("mailMergeListSearch").value.trim(),p_offset:offset};
+        const result=await rpc("satis_mail_merge_list",{...args,p_year:selectedYear()},true)||await rpc("satis_mail_merge_list",args);
         if(sequence!==readSequence||epoch!==session)return;
         ready=true;schemaVersion=Number(result.schemaVersion||1);const selected=new Set(rows.filter(row=>row.selected).map(row=>row.id));
         rows=result.rows.map(row=>({...row,selected:selected.has(row.id)}));total=Number(result.total);renderRows();
-        updateRequiredHints();
-        q("mailMergeDatabaseStatus").textContent=schemaVersion>=14?"Zapis w bazie · dostęp dla SATIS i gabinetu"
+        q("mailMergeYearFilter").disabled=busy||schemaVersion<15;
+        dirtyState(dirty);updateRequiredHints();
+        q("mailMergeDatabaseStatus").textContent=schemaVersion>=15?"Zapis w bazie · dostęp dla SATIS i gabinetu"
+          :schemaVersion===14?"Wybór roku i kopiowanie wymagają aktualnego pliku supabase-mail-merge.sql. Do tego czasu lista pokazuje wszystkie lata."
           :schemaVersion===13?"Zapis pola Niezdolność wymaga uruchomienia aktualnego pliku supabase-mail-merge.sql w Supabase."
           :schemaVersion===12?"Aby zapisywać datę złożenia, uruchom aktualny plik supabase-mail-merge.sql i kliknij Odśwież listę."
           :schemaVersion===11?"Aby zapisywać status złożenia wniosku, uruchom aktualny plik supabase-mail-merge.sql i kliknij Odśwież listę."
@@ -888,6 +898,26 @@
       try{const result=await rpc("satis_mail_merge_detail",{p_id:entry.id});load(result);renderRows();fields.get("firstName").focus();}
       catch(error){if(authorized()&&epoch===session)message(error.message);}finally{if(authorized()&&epoch===session)lock(false);}
     }
+    async function copyEntry(entry) {
+      const epoch=session,account=a.user();
+      const year=await a.chooseCopyYear(Number(entry.application_year));
+      if(!year||year===Number(entry.application_year)||!authorized()||busy||epoch!==session||account!==a.user())return;
+      if(dirty&&!a.confirm("Porzucić niezapisane zmiany i przygotować kopię?"))return;
+      let copied=false;
+      lock(true);
+      try{
+        const source=await rpc("satis_mail_merge_detail",{p_id:entry.id});
+        const sourceData=source.data;
+        reset();editingYear=year;
+        for(const key of ["personRole","firstName","middleName","surname","pesel","gender","province","county","municipality","city","localityType","street","house","flat","postal","postOffice","phone","email",...correspondenceFields]){
+          if(sourceData[key])fields.get(key).value=sourceData[key];
+        }
+        fields.get("sameAddress").checked=sourceData.sameAddress!==false;
+        normalizeFields();updateBirth();dirtyState();updateAmounts();renderRows();renderPreview();copied=true;
+        message(`Kopia na rok ${year}. Sprawdź dane i zapisz nowy wniosek.`);
+      }catch(error){if(authorized()&&epoch===session)message(error.message);}
+      finally{if(authorized()&&epoch===session){lock(false);if(copied)fields.get("firstName").focus();}}
+    }
     async function write(action,id,revision,data) {
       const fingerprint=JSON.stringify({action,id,revision,data});
       if(writeRequest?.fingerprint!==fingerprint)writeRequest={fingerprint,id:a.id()};
@@ -897,17 +927,22 @@
       if(normalizeFields())dirtyState();
       if(fields.get("postal").value && !fields.get("city").value)syncCityFromPostal();else syncPostalFromCity();
       updateBirth();const data=read(),errors=issues(data,!draft);markIssues(errors);if(errors.length)return;
-      lock(true);const epoch=session,wasEditing=Boolean(editingId);
+      lock(true);const epoch=session,wasEditing=Boolean(editingId),year=editingYear||selectedYear();
       try{
         const requiredSchema=data.incapacity?14:data.submissionChecklist?10:data.disabilityTypes||data.combinedDisability||data.disabilityCauseCount?9:data.disabilityType?8:correspondenceFields.some(key=>Boolean(data[key]))?7:6;
         if(schemaVersion<requiredSchema){await refresh();if(schemaVersion<requiredSchema){message("Przed zapisem nowych pól uruchom aktualny plik supabase-mail-merge.sql w Supabase, a następnie kliknij Odśwież listę.");return;}}
         newId||=a.id();const stored={...data};delete stored.birthDate;delete stored.role;
         if(schemaVersion<14)delete stored.incapacity;
+        if(schemaVersion>=15&&(!editingId||editingYear))stored.applicationYear=year;
         const result=await write("SAVE",editingId||newId,editingRevision,stored);
         checklistPreviouslySaved=Boolean(Object.keys(data.submissionChecklist||{}).length);
-        editingId=result.id;editingRevision=result.revision;writeRequest=null;newId="";rememberAddress(data);dirtyState(false);renderPreview();
+        editingId=result.id;editingRevision=result.revision;editingYear=schemaVersion>=15?year:0;writeRequest=null;newId="";rememberAddress(data);dirtyState(false);renderPreview();
+        if(editingYear)q("mailMergeYearFilter").value=String(editingYear);
         offset=0;q("mailMergeListSearch").value="";await refresh();
-        if(authorized()&&epoch===session)message(draft?"Zapisano roboczo. Przed wydrukiem sprawdź kompletność pól.":wasEditing?"Zmiany zapisane w bazie.":"Osoba zapisana w bazie.");
+        if(authorized()&&epoch===session){
+          const saved=draft?"Zapisano roboczo. Przed wydrukiem sprawdź kompletność pól.":wasEditing?"Zmiany zapisane w bazie.":"Osoba zapisana w bazie.";
+          message(result.duplicatePesel?`${saved} Uwaga: ten sam PESEL występuje już w innym wpisie za ${year} rok.`:saved);
+        }
       }catch(error){if(authorized()&&epoch===session)message(error.message);}finally{if(authorized()&&epoch===session)lock(false);}
     }
     async function deleteEntry(entry) {
@@ -1095,7 +1130,10 @@
     const actions=node("div","mail-merge-actions mail-merge-main-actions");actions.append(button("Zapisz roboczo",()=>saveDraft(true)),save,button("Sprawdź kompletność",()=>{normalizeFields();updateBirth();validateCurrentPrint(read());renderPreview();}),button("Drukuj wniosek / PDF",()=>print("current")),button("Drukuj pusty wzór",()=>print("blank")));
     editor.append(own,node("p","document-form-note","Zapisz roboczo — imię i nazwisko wystarczą. Wydruk wypełnionego wniosku wymaga uzupełnienia pól i zaznaczenia wszystkich pięciu punktów w sekcji Przed złożeniem wniosku."),completeness,status,printMode,printNotice,actions);
     const database=node("section","mail-merge-batch"),tools=node("div","mail-merge-list-tools"),listSearch=node("input");listSearch.id="mailMergeListSearch";listSearch.type="search";listSearch.autocomplete="off";listSearch.maxLength=160;listSearch.placeholder="Szukaj w bazie · osoba, telefon, PESEL, nr zlecenia, przedmiot…";
-    tools.append(listSearch,button("Odśwież listę",()=>refresh()),button("Drukuj wybrane / PDF",()=>print()));
+    const yearLabel=node("label","pcpr-year-filter"),yearFilter=node("select");yearFilter.id="mailMergeYearFilter";yearFilter.disabled=true;
+    a.fillYears?.(yearFilter);yearLabel.append(node("span","","Rok"),yearFilter);
+    yearFilter.addEventListener("change",()=>{clearTimeout(searchTimer);offset=0;rows=[];total=0;renderRows();dirtyState(dirty);void refresh();});
+    tools.append(listSearch,yearLabel,button("Odśwież listę",()=>refresh()),button("Drukuj wybrane / PDF",()=>print()));
     const databaseStatus=node("p","document-form-note");databaseStatus.id="mailMergeDatabaseStatus";databaseStatus.setAttribute("role","status");
     const batchPrintStatus=node("p","mail-merge-message");batchPrintStatus.id="mailMergeBatchPrintStatus";batchPrintStatus.setAttribute("role","status");
     const listActionStatus=node("p","document-form-note mail-merge-list-status");listActionStatus.id="mailMergeListActionStatus";listActionStatus.setAttribute("role","status");
@@ -1103,7 +1141,7 @@
     const table=node("table","mail-merge-table"),thead=node("thead"),row=node("tr");
     ["Wybierz","Osoba","Telefon","Miejscowość","Stopień","Przedmiot / zlecenie NFZ","Złożono wniosek","Akcje"].forEach(text=>{const cell=node("th",text==="Złożono wniosek"?"mail-merge-submitted":"",text);cell.scope="col";row.append(cell);});thead.append(row);
     const body=node("tbody");body.id="mailMergeQueue";table.append(thead,body);const scroll=node("div","mail-merge-table-scroll");scroll.append(table);
-    const empty=node("p","document-form-note","Brak zapisanych osób dla wybranego wyszukiwania.");empty.id="mailMergeEmpty";
+    const empty=node("p","document-form-note","Brak zapisanych osób dla wybranego roku i wyszukiwania.");empty.id="mailMergeEmpty";
     const paging=node("div","mail-merge-actions"),previous=button("Poprzednie",()=>{offset=Math.max(0,offset-50);return refresh();}),next=button("Następne",()=>{offset+=50;return refresh();});previous.id="mailMergePrevious";next.id="mailMergeNext";paging.append(previous,next);
     database.append(node("h3","","Baza osób"),tools,databaseStatus,batchPrintStatus,listActionStatus,count,scroll,empty,paging);
     const preview=node("section","mail-merge-preview"),previewTitle=node("h3");previewTitle.id="mailMergePreviewTitle";
@@ -1267,7 +1305,7 @@
     a.window.addEventListener("beforeunload",event=>{if(authorized()&&dirty){event.preventDefault();event.returnValue="";}});
     document.fonts?.ready.then(()=>{if(authorized())renderPreview();});
     return {open(){if(!authorized()){this.clear();return false;}host.hidden=false;updateTemplateControls();renderRows();if(!ready)void refresh();renderPreview();return true;},
-      clear(){session++;generation++;readSequence++;geoSequence++;clearTimeout(searchTimer);clearTimeout(previewTimer);pendingPrint?.remove();pendingPrint=null;cleanupPrint?.();printBusy=false;rows=[];total=0;offset=0;ready=false;schemaVersion=0;templateImportController?.abort();templateImportController=null;activeTemplate?.dispose();candidateTemplate?.dispose();activeTemplate=null;candidateTemplate=null;q("mailMergeTemplateFile").value="";q("mailMergeTemplateConfirm").checked=false;updateTemplateControls();printPages=7;updatePrintMode();addressHistory.clear();reset();q("mailMergePreviewPages").replaceChildren();q("mailMergeListSearch").value="";q("mailMergeDatabaseStatus").textContent="";renderRows();lock(false);host.hidden=true;},
+      clear(){session++;generation++;readSequence++;geoSequence++;clearTimeout(searchTimer);clearTimeout(previewTimer);pendingPrint?.remove();pendingPrint=null;cleanupPrint?.();printBusy=false;rows=[];total=0;offset=0;ready=false;schemaVersion=0;templateImportController?.abort();templateImportController=null;activeTemplate?.dispose();candidateTemplate?.dispose();activeTemplate=null;candidateTemplate=null;q("mailMergeTemplateFile").value="";q("mailMergeTemplateConfirm").checked=false;updateTemplateControls();printPages=7;updatePrintMode();addressHistory.clear();a.fillYears?.(yearFilter);reset();q("mailMergePreviewPages").replaceChildren();q("mailMergeListSearch").value="";q("mailMergeDatabaseStatus").textContent="";renderRows();lock(false);host.hidden=true;},
       queue:()=>authorized()?rows.map(row=>({...row,data:{...row.data}})):[]};
   }
   return {PAGE,normalize,shortChoices,bankDigits,validBankAccount,formatBankAccount,parseMoney,amounts,certificateExpiry,splitName,geographyIndex,geographyMatches,geographyPostalMatches,sharedGeography,validate,draftValidate,placements,applicationItems,fitText,create};

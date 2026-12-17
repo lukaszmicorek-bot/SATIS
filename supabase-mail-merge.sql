@@ -9,8 +9,13 @@ create table if not exists public.mail_merge_people (
   updated_at timestamptz not null default clock_timestamp(),
   updated_by uuid not null
 );
-create unique index if not exists mail_merge_people_pesel_idx on public.mail_merge_people ((data->>'pesel'))
+alter table public.mail_merge_people add column if not exists application_year integer
+  check (application_year between 2025 and 9999);
+-- Existing rows keep their creation year. Repeated PESELs in one year produce a warning, not a write failure.
+create index if not exists mail_merge_people_year_pesel_idx on public.mail_merge_people
+  ((coalesce(application_year, extract(year from (created_at at time zone 'Europe/Warsaw'))::integer)), (data->>'pesel'))
   where coalesce(data->>'pesel','') <> '';
+drop index if exists public.mail_merge_people_pesel_idx;
 create index if not exists mail_merge_people_updated_idx on public.mail_merge_people(updated_at desc,id);
 create table if not exists public.mail_merge_write_requests (
   id uuid primary key,
@@ -33,7 +38,7 @@ do $$ declare t text; begin
   end loop;
 end $$;
 
-create or replace function public.satis_mail_merge_list(p_query text default '',p_offset integer default 0)
+create or replace function public.satis_mail_merge_list(p_query text,p_offset integer,p_year integer)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare result jsonb; total bigint;
 begin
@@ -42,13 +47,16 @@ begin
       or coalesce(lower(auth.jwt()->>'email')='gabinet@pracowniasluchu.pl',false)) then
     raise exception 'Access denied' using errcode='42501';
   end if;
-  if p_query is null or length(p_query)>160 or p_offset is null or p_offset<0 or p_offset>100000 then
+  if p_query is null or length(p_query)>160 or p_offset is null or p_offset<0 or p_offset>100000
+    or (p_year is not null and p_year not between 2025 and 9999) then
     raise exception 'Invalid query' using errcode='22023';
   end if;
   select count(*) into total from public.mail_merge_people p
-    where p_query='' or position(lower(p_query) in lower(concat_ws(' ',p.data->>'firstName',p.data->>'middleName',p.data->>'surname',p.data->>'pesel',p.data->>'phone',p.data->>'applicationNumber',p.data->>'orderNumber',p.data->>'orderNumber2',p.data->>'city',p.data->>'subject',p.data->>'subject2'))) > 0;
+    where (p_year is null or coalesce(p.application_year, extract(year from (p.created_at at time zone 'Europe/Warsaw'))::integer)=p_year)
+      and (p_query='' or position(lower(p_query) in lower(concat_ws(' ',p.data->>'firstName',p.data->>'middleName',p.data->>'surname',p.data->>'pesel',p.data->>'phone',p.data->>'applicationNumber',p.data->>'orderNumber',p.data->>'orderNumber2',p.data->>'city',p.data->>'subject',p.data->>'subject2'))) > 0);
   select coalesce(jsonb_agg(to_jsonb(s)),'[]') into result from (
     select p.id,p.revision,p.updated_at,right(p.data->>'pesel',4) as pesel_tail,
+      coalesce(p.application_year, extract(year from (p.created_at at time zone 'Europe/Warsaw'))::integer) as application_year,
       coalesce(p.data->'submitted'='true'::jsonb,false) as submitted,
       case when p.data->'submitted'='true'::jsonb then p.data->>'submittedDate' end as submitted_date,
       jsonb_build_object('firstName',p.data->>'firstName','middleName',p.data->>'middleName','surname',p.data->>'surname',
@@ -56,11 +64,18 @@ begin
         'subject',p.data->>'subject','orderNumber',p.data->>'orderNumber',
         'subject2',p.data->>'subject2','orderNumber2',p.data->>'orderNumber2') as data
     from public.mail_merge_people p
-    where p_query='' or position(lower(p_query) in lower(concat_ws(' ',p.data->>'firstName',p.data->>'middleName',p.data->>'surname',p.data->>'pesel',p.data->>'phone',p.data->>'applicationNumber',p.data->>'orderNumber',p.data->>'orderNumber2',p.data->>'city',p.data->>'subject',p.data->>'subject2'))) > 0
+    where (p_year is null or coalesce(p.application_year, extract(year from (p.created_at at time zone 'Europe/Warsaw'))::integer)=p_year)
+      and (p_query='' or position(lower(p_query) in lower(concat_ws(' ',p.data->>'firstName',p.data->>'middleName',p.data->>'surname',p.data->>'pesel',p.data->>'phone',p.data->>'applicationNumber',p.data->>'orderNumber',p.data->>'orderNumber2',p.data->>'city',p.data->>'subject',p.data->>'subject2'))) > 0)
     order by p.updated_at desc,p.id limit 50 offset p_offset
   ) s;
-  return jsonb_build_object('rows',result,'total',total,'schemaVersion',14);
+  return jsonb_build_object('rows',result,'total',total,'schemaVersion',15);
 end $$;
+
+-- Keep the previous client callable during deployment.
+create or replace function public.satis_mail_merge_list(p_query text default '',p_offset integer default 0)
+returns jsonb language sql set search_path = '' as $$
+  select public.satis_mail_merge_list(p_query,p_offset,null::integer);
+$$;
 
 create or replace function public.satis_mail_merge_detail(p_id uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
@@ -71,7 +86,9 @@ begin
       or coalesce(lower(auth.jwt()->>'email')='gabinet@pracowniasluchu.pl',false)) then
     raise exception 'Access denied' using errcode='42501';
   end if;
-  select jsonb_build_object('id',p.id,'revision',p.revision,'data',p.data) into result from public.mail_merge_people p where p.id=p_id;
+  select jsonb_build_object('id',p.id,'revision',p.revision,'data',p.data,
+    'application_year',coalesce(p.application_year, extract(year from (p.created_at at time zone 'Europe/Warsaw'))::integer))
+    into result from public.mail_merge_people p where p.id=p_id;
   if result is null then raise exception 'Not found' using errcode='P0002'; end if;
   insert into public.mail_merge_access_log(person_id,actor_id,operation) values(p_id,auth.uid(),'OPEN');
   return result;
@@ -83,6 +100,7 @@ returns jsonb language plpgsql security definer set search_path = '' as $$
 declare actor uuid:=auth.uid(); fp text; req public.mail_merge_write_requests%rowtype; person public.mail_merge_people%rowtype;
   result jsonb; pair record; digits text; checksum integer; i integer; weights integer[]:=array[1,3,7,9,1,3,7,9,1,3];
   yy integer; mm integer; dd integer; birth date; clean jsonb; amount numeric; cost numeric; nfz numeric; requested numeric;
+  target_year integer; existing_year integer; duplicate_pesel boolean := false;
 begin
   if actor is null or public.is_satis_app_user() is not true
     or not ((coalesce(lower(auth.jwt()->>'email')='satis@pracowniasluchu.pl',false) and public.is_satis_owner() is true)
@@ -126,6 +144,15 @@ begin
       where id=p_id
       returning jsonb_build_object('id',id,'revision',revision,'submitted',p_data->'submitted','submitted_date',data->>'submittedDate') into result;
   else
+    existing_year:=coalesce(person.application_year, extract(year from (person.created_at at time zone 'Europe/Warsaw'))::integer);
+    if p_data ? 'applicationYear' then
+      if jsonb_typeof(p_data->'applicationYear') is distinct from 'number' or (p_data->>'applicationYear') !~ '^[0-9]{4}$' then
+        raise exception 'Invalid application year' using errcode='22023';end if;
+      target_year:=(p_data->>'applicationYear')::integer;
+      if target_year<2025 or (existing_year is not null and target_year<>existing_year) then
+        raise exception 'Invalid application year' using errcode='22023';end if;
+      p_data:=p_data-'applicationYear';
+    end if;
     if p_data - array['gender','localityType','invalidityGroup','incapacity','personRole','firstName','middleName','surname','pesel','province','county','municipality','city','street','house','flat','postal','postOffice','phone','email','applicationNumber','degree','disabilityType','disabilityTypes','combinedDisability','disabilityCauseCount','certificateNumber','certificateValidity','certificateUntil','subject','orderNumber','subject2','orderNumber2','itemCount','cost','nfz','requested','monthlyIncome','householdSize','sameAddress','careHome','householdType','paymentMode','bankOwner','bankName','bankAccount','correspondenceStreet','correspondenceHouse','correspondenceFlat','correspondencePostal','correspondenceCity','correspondencePostOffice','correspondenceMunicipality','correspondenceCounty','correspondenceProvince','submissionChecklist'] <> '{}'::jsonb
       or length(btrim(coalesce(p_data->>'firstName',''))) not between 1 and 100
       or length(btrim(coalesce(p_data->>'surname',''))) not between 1 and 160
@@ -246,11 +273,16 @@ begin
     end loop;
     if coalesce(clean->>'householdSize','')<>'' and clean->>'householdSize' !~ '^[1-9][0-9]?$' then raise exception 'Invalid household size' using errcode='22023';end if;
     if nfz>cost or nfz+requested>cost then raise exception 'Grant exceeds cost' using errcode='22023';end if;
-    begin
-      insert into public.mail_merge_people(id,data,updated_by) values(p_id,clean,actor)
-      on conflict(id) do update set data=excluded.data,revision=mail_merge_people.revision+1,updated_at=clock_timestamp(),updated_by=actor
-      returning jsonb_build_object('id',mail_merge_people.id,'revision',mail_merge_people.revision) into result;
-    exception when unique_violation then raise exception 'Duplicate person' using errcode='PT423';end;
+    target_year:=coalesce(target_year,existing_year,extract(year from (clock_timestamp() at time zone 'Europe/Warsaw'))::integer);
+    if coalesce(clean->>'pesel','')<>'' then
+      perform pg_advisory_xact_lock(hashtext('satis-mail-merge-pesel-'||target_year::text||'-'||(clean->>'pesel')));
+      select exists(select 1 from public.mail_merge_people p where p.id<>p_id and p.data->>'pesel'=clean->>'pesel'
+        and coalesce(p.application_year, extract(year from (p.created_at at time zone 'Europe/Warsaw'))::integer)=target_year) into duplicate_pesel;
+    end if;
+    insert into public.mail_merge_people(id,data,updated_by,application_year) values(p_id,clean,actor,target_year)
+    on conflict(id) do update set data=excluded.data,revision=mail_merge_people.revision+1,updated_at=clock_timestamp(),updated_by=actor
+    returning jsonb_build_object('id',mail_merge_people.id,'revision',mail_merge_people.revision) into result;
+    if duplicate_pesel then result:=result||jsonb_build_object('duplicatePesel',true);end if;
   end if;
   insert into public.mail_merge_access_log(person_id,actor_id,operation)
     values(p_id,actor,case when p_action='SET_SUBMITTED' then 'SAVE' else p_action end);
@@ -259,9 +291,11 @@ begin
 end $$;
 
 revoke all on function public.satis_mail_merge_list(text,integer) from public,anon;
+revoke all on function public.satis_mail_merge_list(text,integer,integer) from public,anon;
 revoke all on function public.satis_mail_merge_detail(uuid) from public,anon;
 revoke all on function public.satis_mail_merge_write(uuid,text,uuid,bigint,jsonb) from public,anon;
 grant execute on function public.satis_mail_merge_list(text,integer) to authenticated;
+grant execute on function public.satis_mail_merge_list(text,integer,integer) to authenticated;
 grant execute on function public.satis_mail_merge_detail(uuid) to authenticated;
 grant execute on function public.satis_mail_merge_write(uuid,text,uuid,bigint,jsonb) to authenticated;
 notify pgrst,'reload schema';

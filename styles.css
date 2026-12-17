@@ -7929,6 +7929,22 @@ h2 {
   gap: 10px;
 }
 
+.pcpr-form-year { margin: 0; }
+
+.pcpr-year-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: max-content;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.pcpr-year-filter select { min-width: 76px; min-height: 34px; }
+.pcpr-copy-year-dialog { width: min(390px, calc(100vw - 28px)); }
+.pcpr-copy-year-dialog form { display: grid; gap: 16px; padding: 18px; }
+.pcpr-copy-year-dialog .dialog-actions { justify-content: flex-end; gap: 8px; }
+
 .pcpr-form-row {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
@@ -8720,6 +8736,7 @@ input.pcpr-done-input,
 .pcpr-item-actions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -8796,7 +8813,7 @@ input.pcpr-done-input,
 
 .pcpr-list-filters {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto;
   gap: 10px;
   align-items: start;
   margin: 0 0 9px;

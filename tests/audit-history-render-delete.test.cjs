@@ -43,11 +43,14 @@ test('PCPR search combines personal data, both models and linked serials with pl
   ctx.pcprSearchInput.value = 'Naida';
   ctx.updatePcprFilterTabs = () => {};
   ctx.renderPricingPcprList = () => {};
+  ctx.pcprYearFilter = { value: '2025', options: [2025, 2026] };
+  ctx.currentPcprYear = () => 2026;
   vm.runInContext(extract('resetPricingPcprFilters'), ctx);
   ctx.resetPricingPcprFilters();
   assert.equal(ctx.pcprSearchInput.value, '');
   assert.equal(ctx.pricingPcprPlaceFilter, '');
   assert.equal(ctx.pricingPcprOfficeFilter, '');
+  assert.equal(ctx.pcprYearFilter.value, '2026');
 });
 function element(tag = 'div') {
   return {
@@ -66,7 +69,7 @@ function rows(count) {
     const id = `row-${index}`;
     const date = new Date(Date.UTC(2026, 0, -index)).toISOString();
     return { id, number: id, customer: `Patient #${index}#`, patient: `Patient #${index}#`,
-      savedAt: date, date, offerDate: date, createdAt: date, testDate: date,
+      savedAt: date, date, offerDate: date, createdAt: date, testDate: date, year: 2026,
       place: index === count - 1 ? 'P63' : 'T12', office: 'PCPR',
       age: '', items: [], results: [], repairCost: '', pesel: '12345678901' };
   });
@@ -109,6 +112,7 @@ function setup() {
     capdHistoryEmpty: element(),
     activeCapdHistoryId: '',
     pricingPcprPlaceFilter: '', pricingPcprOfficeFilter: '', pcprSearchInput: { value: '' },
+    pcprYearFilter: { value: '2026', options: [2025, 2026] }, currentPcprYear: () => 2026, updatePcprFormMode() {},
     normalizeDeviceSearchText: value => String(value || '').toLowerCase(),
     pricingHistoryEntryMatchesFilters: () => true,
     pricingHistoryEntryLocationValue: () => '',
@@ -144,13 +148,29 @@ function setup() {
   for (const name of ['normalizePricingLoanHistory', 'normalizePricingOfferHistory', 'normalizePricingOrderHistory', 'normalizePricingComplaintHistory', 'normalizePricingPcprList']) {
     context[name] = entries => entries;
   }
-  for (const name of ['historyRenderBatch', 'appendHistoryLoadMore', 'pricingHistoryRenderFilterKey', 'renderPricingHistoryList', 'renderPricingLoanHistory', 'renderPricingDocumentHistory', 'filteredPricingPcprList', 'renderPricingPcprList', 'isoDateFromParts', 'isoDateForSave', 'parseIsoDate', 'isoDateDistanceDays', 'capdHistoryPickupOverdue', 'renderCapdHistory']) {
+  for (const name of ['historyRenderBatch', 'appendHistoryLoadMore', 'pricingHistoryRenderFilterKey', 'renderPricingHistoryList', 'renderPricingLoanHistory', 'renderPricingDocumentHistory', 'selectedPcprYear', 'filteredPricingPcprList', 'renderPricingPcprList', 'isoDateFromParts', 'isoDateForSave', 'parseIsoDate', 'isoDateDistanceDays', 'capdHistoryPickupOverdue', 'renderCapdHistory']) {
     vm.runInContext(extract(name), context);
   }
   return { context, issues };
 }
 const cards = list => list.children.filter(node => node.tag === 'article');
 const more = list => list.children.find(node => node.className === 'reset-filters-btn history-load-more');
+
+test('PCPR lists only the chosen year and changing years resets the visible batch', () => {
+  const {context} = setup();
+  context.pricingPcprList = rows(1002);
+  context.pricingPcprList[1001].year = 2025;
+  context.renderPricingPcprList();
+  assert.match(context.pcprListCount.textContent, /1001/);
+  more(context.pcprList).events.click();
+  context.pcprYearFilter.value = '2025';
+  context.renderPricingPcprList();
+  assert.equal(cards(context.pcprList)[0].recordId, 'row-1001');
+  assert.equal(cards(context.pcprList).length, 1);
+  context.pcprYearFilter.value = '2026';
+  context.renderPricingPcprList();
+  assert.equal(cards(context.pcprList).length, 500);
+});
 
 for (const config of collections) {
   test(`${config.kind}: render 500, load more to 1000/1001, preserve counts and filter the full collection`, () => {
