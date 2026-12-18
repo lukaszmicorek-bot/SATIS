@@ -15560,10 +15560,33 @@ function prepareLoanPrintCopies() {
   const source = document.querySelector("#pricingLoanPrint");
   if (!source) throw new Error("Nie znaleziono podglądu umowy do wydruku.");
   const template = source.cloneNode(true);
+  const copyLabel = (label, client, suffix = "") => {
+    const heading = document.createElement("p");
+    heading.className = "loan-print-copy-label";
+    heading.textContent = label;
+    if (client) {
+      const ns = "http://www.w3.org/2000/svg";
+      const icon = document.createElementNS(ns, "svg");
+      icon.setAttribute("class", "loan-print-client-icon");
+      icon.setAttribute("viewBox", "0 0 24 24");
+      icon.setAttribute("aria-hidden", "true");
+      icon.setAttribute("focusable", "false");
+      icon.setAttribute("fill", "none");
+      icon.setAttribute("stroke", "currentColor");
+      icon.setAttribute("stroke-width", "1.8");
+      icon.setAttribute("stroke-linecap", "round");
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8a8 8 0 0 1 16 0");
+      icon.append(path);
+      heading.append(icon);
+    }
+    if (suffix) heading.append(document.createTextNode(suffix));
+    return heading;
+  };
   const copies = [
     { label: "Egzemplarz dla SATIS", testingRules: false },
-    { label: "Egzemplarz dla klienta", testingRules: loanPrintTestingRulesInput?.checked !== false }
-  ].map(({ label, testingRules }) => {
+    { label: "Egzemplarz dla klienta", client: true, testingRules: loanPrintTestingRulesInput?.checked !== false }
+  ].map(({ label, client, testingRules }) => {
     const copy = document.createElement("article");
     copy.className = "loan-print-copy";
     copy.setAttribute("aria-label", label);
@@ -15571,15 +15594,11 @@ function prepareLoanPrintCopies() {
     copy.querySelectorAll("[id]").forEach((element) => element.removeAttribute("id"));
     copy.querySelectorAll("[data-loan-out]").forEach((element) => element.removeAttribute("data-loan-out"));
     copy.querySelectorAll(".loan-testing-information").forEach(section => { if (!testingRules || section.hidden) section.remove(); });
-    const heading = document.createElement("p");
-    heading.className = "loan-print-copy-label";
-    heading.textContent = label;
+    const heading = copyLabel(label, client);
     copy.querySelector(".offer-document-head > div")?.prepend(heading);
     const rulesHeader = copy.querySelector(".loan-testing-information > header");
     if (rulesHeader) {
-      const reference = document.createElement("p");
-      reference.className = "loan-print-copy-label";
-      reference.textContent = `${label} · Umowa ${source.querySelector('[data-loan-out="number"]')?.textContent || ""}`;
+      const reference = copyLabel(label, client, ` · Umowa ${source.querySelector('[data-loan-out="number"]')?.textContent || ""}`);
       rulesHeader.append(reference);
     }
     return copy;

@@ -63,7 +63,8 @@ const alerts = [];
 const ctx = vm.createContext({
   setTimeout, clearTimeout,
   loanPrintTestingRulesInput: { checked: true },
-  document: { querySelector: () => preview, createElement: (tag) => new Element(tag), body },
+  document: { querySelector: () => preview, createElement: (tag) => new Element(tag),
+    createElementNS: (ns, tag) => new Element(tag), createTextNode: value => new Element('#text',{},value), body },
   window: {
     addEventListener: (name, handler) => listeners.set(name, handler),
     removeEventListener: (name) => listeners.delete(name),
@@ -82,6 +83,9 @@ async function check() {
   assert.equal(copies[1].attrs['aria-label'], 'Egzemplarz dla klienta');
   assert.equal(copies[0].querySelectorAll('.loan-testing-information').length, 0);
   assert.equal(copies[1].querySelectorAll('.loan-testing-information').length, 1);
+  assert.equal(copies[0].querySelectorAll('.loan-print-client-icon').length, 0);
+  assert.equal(copies[1].querySelectorAll('.loan-print-client-icon').length, 2);
+  assert.equal(copies[1].querySelector('.loan-print-client-icon').attrs['aria-hidden'], 'true');
   for (const copy of copies) {
     assert.equal(copy.querySelectorAll('[id]').length, 0);
     assert.equal(copy.querySelectorAll('[data-loan-out]').length, 0);
