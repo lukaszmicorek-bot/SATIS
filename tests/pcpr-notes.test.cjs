@@ -22,6 +22,7 @@ const context = vm.createContext({
 vm.runInContext(extract('pcprStreetAddressParts'), context);
 vm.runInContext(extract('currentPcprYear'), context);
 vm.runInContext(extract('pcprYearFromData'), context);
+vm.runInContext(extract('normalizeBooleanFlag'), context);
 vm.runInContext(extract('normalizePricingPcprItem'), context);
 const input = { customer: 'Jan Testowy', notes: '  Pierwsza linia\nDruga linia <script>  ' };
 const record = context.normalizePricingPcprItem(input);
@@ -56,7 +57,7 @@ assert.doesNotMatch(policy,/delete from|drop table|disable row level security/i)
 console.log('OK: PCPR deletion available only to SATIS/gabinet, confirmed by user and restricted to authorized accounts by SQL.');
 
 test('copy to a different PCPR year persists a fresh unchecked entry and keeps the original', async () => {
-  const original = {...record,id:'original',year:2025,done:true,model:'Model X'};
+  const original = {...record,id:'original',year:2025,done:true,devicePurchased:'1',patientTransfer:'1',model:'Model X'};
   let written;
   const ctx=vm.createContext({currentSupabaseUser:{email:'test@example.invalid'},canManagePricingPcprList:()=>true,
     pricingPcprList:[original],pcprYearFilter:{value:'2025'},choosePcprCopyYear:async year=>{assert.equal(year,2025);return 2027;},
@@ -65,6 +66,34 @@ test('copy to a different PCPR year persists a fresh unchecked entry and keeps t
   vm.runInContext(`async ${extract('copyPricingPcprItem')}`,ctx);
   await ctx.copyPricingPcprItem(original);
   assert.equal(written.id,'fresh-copy');assert.equal(written.year,2027);assert.equal(written.done,false);
+  assert.equal(written.devicePurchased,false);assert.equal(written.patientTransfer,false);
+  assert.equal(original.devicePurchased,'1');assert.equal(original.patientTransfer,'1');
   assert.equal(written.model,original.model);assert.equal(original.done,true);assert.equal(ctx.pricingPcprList.length,2);
   assert.equal(ctx.pcprYearFilter.value,'2027');
+});
+
+test('PCPR purchase and transfer are independent and legacy checks do not imply either', async () => {
+  const legacy = context.normalizePricingPcprItem({...input,id:'legacy',done:'1'});
+  assert.equal(legacy.devicePurchased,'');
+  assert.equal(legacy.patientTransfer,'');
+  const writes = [];
+  const ctx = vm.createContext({currentSupabaseUser:{email:'test@example.invalid'},canManagePricingPcprList:()=>true,
+    pricingPcprList:[legacy],pcprForm:null,activePricingPcprEditId:'',currentWorkstationName:()=> 'P50',
+    normalizePricingPcprItem:context.normalizePricingPcprItem,
+    persistPricingPcprItem:async entry=>{writes.push(entry);return true;},saveLocalPricingPcprList(){},renderPricingPcprList(){},alert:assert.fail});
+  vm.runInContext(`async ${extract('togglePricingPcprOutcome')}`,ctx);
+  await ctx.togglePricingPcprOutcome('legacy','devicePurchased',true);
+  assert.equal(ctx.pricingPcprList[0].devicePurchased,'1');
+  assert.equal(ctx.pricingPcprList[0].patientTransfer,'');
+  await ctx.togglePricingPcprOutcome('legacy','patientTransfer',true);
+  assert.equal(ctx.pricingPcprList[0].devicePurchased,'1');
+  assert.equal(ctx.pricingPcprList[0].patientTransfer,'1');
+  await ctx.togglePricingPcprOutcome('legacy','devicePurchased',false);
+  assert.equal(ctx.pricingPcprList[0].devicePurchased,'');
+  assert.equal(ctx.pricingPcprList[0].patientTransfer,'1');
+  assert.equal(context.normalizePricingPcprItem(JSON.parse(JSON.stringify(writes[2]))).patientTransfer,'1');
+  assert.match(extract('currentPricingPcprItemSnapshot'), /devicePurchased: existingEntry\?\.devicePurchased/);
+  assert.match(extract('currentPricingPcprItemSnapshot'), /patientTransfer: existingEntry\?\.patientTransfer/);
+  assert.match(render, /Aparat zakupiony/);
+  assert.match(render, /Przelew na konto pacjenta/);
 });

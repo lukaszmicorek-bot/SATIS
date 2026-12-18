@@ -15931,6 +15931,8 @@ function normalizePricingPcprItem(item) {
     savedBy: normalizeLoanHistoryText(item.savedBy || item.userEmail),
     workstation: normalizeLoanHistoryText(item.workstation),
     done: normalizeBooleanFlag(item.done || item.checked || item.completed),
+    devicePurchased: normalizeBooleanFlag(item.devicePurchased),
+    patientTransfer: normalizeBooleanFlag(item.patientTransfer),
     office: normalizePricingPcprOffice(item.office || item.pcpr || item.institution),
     place: normalizePcprPlace(item.place || pcprPlaceForOffice(item.office || item.pcpr || item.institution)),
     customer: titleCaseName(item.customer || item.customerName || ""),
@@ -16085,6 +16087,9 @@ function currentPricingPcprItemSnapshot() {
     id: existingEntry?.id || makeId(),
     createdAt: existingEntry?.createdAt || now,
     year: existingEntry?.year || selectedPcprYear(),
+    done: existingEntry?.done || "",
+    devicePurchased: existingEntry?.devicePurchased || "",
+    patientTransfer: existingEntry?.patientTransfer || "",
     savedAt: now,
     savedBy: currentSupabaseUser?.email || "",
     workstation: currentWorkstationName(),
@@ -16170,6 +16175,7 @@ function editPricingPcprItem(id) {
 
 async function addPricingPcprItem(event) {
   event?.preventDefault();
+  if (togglePricingPcprOutcome.pending?.has(activePricingPcprEditId)) return;
   if (!validateDocumentPhoneForAction("pcpr")) return;
   const entry = normalizePricingPcprItem(currentPricingPcprItemSnapshot());
   if (!entry?.customer) {
@@ -16194,23 +16200,36 @@ async function addPricingPcprItem(event) {
   finally { pcprForm.dataset.saving = ""; }
 }
 
-async function togglePricingPcprDone(id, checked) {
+async function togglePricingPcprOutcome(id, field, checked) {
+  if (!canManagePricingPcprList() || !["devicePurchased", "patientTransfer"].includes(field)) return;
+  const pending = togglePricingPcprOutcome.pending ||= new Set();
+  if (pending.has(id) || (pcprForm?.dataset.saving === "1" && activePricingPcprEditId === id)) {
+    renderPricingPcprList();
+    return;
+  }
   const currentEntry = pricingPcprList.find((entry) => entry.id === id);
   if (!currentEntry) return;
+  const user = currentSupabaseUser;
   const updatedEntry = normalizePricingPcprItem({
     ...currentEntry,
-    done: checked ? "1" : "",
+    [field]: checked ? "1" : "",
     savedAt: new Date().toISOString(),
     savedBy: currentSupabaseUser?.email || currentEntry.savedBy,
     workstation: currentWorkstationName() || currentEntry.workstation
   });
   if (!updatedEntry) return;
+  pending.add(id);
   try {
-    if (!await persistPricingPcprItem(updatedEntry, { silent: true })) return;
+    renderPricingPcprList();
+    if (!await persistPricingPcprItem(updatedEntry, { silent: true }) || user !== currentSupabaseUser) return;
     pricingPcprList = pricingPcprList.map((entry) => (entry.id === id ? updatedEntry : entry));
     saveLocalPricingPcprList();
+  } catch (error) {
+    if (user === currentSupabaseUser) alert(`Nie zapisano PCPR: ${error.message}`);
+  } finally {
+    pending.delete(id);
     renderPricingPcprList();
-  } catch (error) { renderPricingPcprList(); alert(`Nie zapisano PCPR: ${error.message}`); }
+  }
 }
 
 async function copyPricingPcprItem(entry) {
@@ -16224,6 +16243,7 @@ async function copyPricingPcprItem(entry) {
     if (!source) return;
     const now = new Date().toISOString();
     const copy = normalizePricingPcprItem({ ...source, id: makeId(), year, createdAt: now, savedAt: now, done: false,
+      devicePurchased: false, patientTransfer: false,
       savedBy: user?.email || "", workstation: currentWorkstationName() });
     if (!copy || !await persistPricingPcprItem(copy) || user !== currentSupabaseUser) return;
     pricingPcprList = [copy, ...pricingPcprList.filter(item => item.id !== copy.id)];
@@ -16266,7 +16286,7 @@ function pricingPcprListCountLabel(count) {
 function createPricingPcprItem(entry) {
   const item = document.createElement("article");
   item.className = "pcpr-item";
-  if (entry.done) item.classList.add("done");
+  if (entry.devicePurchased && entry.patientTransfer) item.classList.add("done");
   if (entry.ear) item.dataset.ear = entry.ear;
   item.dataset.officeTone = pricingPcprOfficeTone(entry.office);
 
@@ -16296,15 +16316,11 @@ function createPricingPcprItem(entry) {
     content.append(placeLine);
   }
 
-  const nameLine = document.createElement("label");
+  const nameLine = document.createElement("div");
   nameLine.className = "pcpr-item-name";
-  const checkbox = document.createElement("input");
-  checkbox.type = "checkbox";
-  checkbox.checked = Boolean(entry.done);
-  checkbox.addEventListener("change", () => togglePricingPcprDone(entry.id, checkbox.checked));
   const name = document.createElement("strong");
   name.textContent = entry.customer || "Bez nazwiska";
-  nameLine.append(checkbox, name);
+  nameLine.append(name);
 
   const details = document.createElement("span");
   details.className = "pcpr-item-details";
@@ -16334,6 +16350,29 @@ function createPricingPcprItem(entry) {
     notes.textContent = entry.notes;
     content.append(notes);
   }
+  const outcomes = document.createElement("div");
+  outcomes.className = "pcpr-item-outcomes";
+  const savingOutcome = togglePricingPcprOutcome.pending?.has(entry.id);
+  for (const [field, caption] of [["devicePurchased", "Aparat zakupiony"], ["patientTransfer", "Przelew na konto pacjenta"]]) {
+    const label = document.createElement("label");
+    label.className = "pcpr-outcome";
+    label.dataset.outcome = field;
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = Boolean(entry[field]);
+    checkbox.disabled = Boolean(savingOutcome) || !canManagePricingPcprList();
+    checkbox.addEventListener("change", () => togglePricingPcprOutcome(entry.id, field, checkbox.checked));
+    const captionNode = document.createElement("span");
+    captionNode.textContent = caption;
+    label.append(checkbox, captionNode);
+    outcomes.append(label);
+  }
+  if (entry.done && !(entry.devicePurchased || entry.patientTransfer)) {
+    const legacy = document.createElement("small");
+    legacy.textContent = "Wcześniejsze oznaczenie";
+    outcomes.append(legacy);
+  }
+  content.append(outcomes);
   if (meta.textContent) content.append(meta);
 
   const ear = document.createElement("span");
@@ -16359,6 +16398,7 @@ function createPricingPcprItem(entry) {
   const editButton = document.createElement("button");
   editButton.type = "button";
   editButton.className = "pcpr-edit-btn";
+  editButton.disabled = Boolean(savingOutcome);
   editButton.textContent = "Edytuj";
   editButton.addEventListener("click", () => editPricingPcprItem(entry.id));
   actions.append(editButton);
@@ -16367,6 +16407,7 @@ function createPricingPcprItem(entry) {
     const copyButton = document.createElement("button");
     copyButton.type = "button";
     copyButton.className = "reset-filters-btn pcpr-copy-btn";
+    copyButton.disabled = Boolean(savingOutcome);
     copyButton.textContent = "Kopiuj";
     copyButton.title = "Kopiuj wpis do innego roku";
     copyButton.addEventListener("click", () => copyPricingPcprItem(entry));
@@ -16374,6 +16415,7 @@ function createPricingPcprItem(entry) {
     const removeButton = document.createElement("button");
     removeButton.type = "button";
     removeButton.className = "pcpr-remove-btn";
+    removeButton.disabled = Boolean(savingOutcome);
     removeButton.textContent = "Usuń";
     removeButton.addEventListener("click", () => deletePricingPcprItem(entry.id));
     actions.append(removeButton);

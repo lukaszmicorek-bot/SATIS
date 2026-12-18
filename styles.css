@@ -8499,7 +8499,7 @@ h2 {
 }
 
 input.pcpr-done-input,
-.pcpr-item-name input[type="checkbox"] {
+.pcpr-outcome input[type="checkbox"] {
   width: 17px;
   min-width: 17px;
   height: 17px;
@@ -8690,6 +8690,44 @@ input.pcpr-done-input,
   color: #003f5a;
   font-size: 0.86rem;
   font-weight: 900;
+}
+
+.pcpr-item-outcomes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  margin-top: 7px;
+}
+
+.pcpr-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border: 1px solid #dce5e7;
+  border-radius: 6px;
+  background: #fff;
+  color: #536871;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pcpr-outcome:has(input:checked) {
+  color: #276650;
+  background: #edf7f0;
+  border-color: #b7d6c3;
+}
+
+.pcpr-outcome[data-outcome="patientTransfer"] input {
+  accent-color: #327c98;
+}
+
+.pcpr-outcome[data-outcome="patientTransfer"]:has(input:checked) {
+  color: #28647c;
+  background: #edf5f8;
+  border-color: #bed6e0;
 }
 
 .pcpr-item-details,
