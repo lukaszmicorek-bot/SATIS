@@ -22263,6 +22263,7 @@ function renderStockView() {
   stockDemoSummary.textContent = formatDeviceCount(demoStockRecords.length);
   renderStockLocationSummary(sections);
   renderStockLocationSummary(demoSections, stockDemoLocationSummary);
+  renderStockModelOverview(sections, demoSections);
   renderStockAudit(stockRecords);
   renderStockChecklist(stockRecords, sections, demoStockRecords, demoSections);
 }
@@ -22481,23 +22482,155 @@ function demoStockLocationSections(stockRecords) {
   });
 }
 
+function stockLocationChartData(sections) {
+  const total = sections.reduce((sum, section) => sum + section.records.length, 0);
+  let cumulative = 0;
+  const entries = sections.map((section) => {
+    const count = section.records.length;
+    const start = total ? cumulative / total * 100 : 0;
+    cumulative += count;
+    return { location: section.location, count, share: total ? count / total : 0,
+      start, end: total ? cumulative / total * 100 : 0 };
+  });
+  const stops = entries.filter((entry) => entry.count > 0)
+    .map((entry) => `var(--stock-location-${entry.location}) ${entry.start}% ${entry.end}%`);
+  return { total, entries, background: stops.length ? `conic-gradient(${stops.join(", ")})` : "var(--stock-chart-empty)" };
+}
+
 function renderStockLocationSummary(sections, target = stockLocationSummary) {
   if (!target) return;
-  const fragment = document.createDocumentFragment();
+  const { total, entries, background } = stockLocationChartData(sections);
+  const percent = new Intl.NumberFormat("pl-PL", { style: "percent", maximumFractionDigits: 1 });
+  const chart = createStockDonut(total, background);
 
-  sections.forEach((section) => {
+  const legend = document.createElement("div");
+  legend.className = "stock-location-legend";
+  entries.forEach((entry) => {
     const item = document.createElement("div");
     item.className = "stock-location-card";
+    const swatch = document.createElement("span");
+    swatch.className = "stock-location-swatch";
+    swatch.style.backgroundColor = `var(--stock-location-${entry.location})`;
+    swatch.setAttribute("aria-hidden", "true");
     const count = document.createElement("strong");
-    count.textContent = String(section.records.length);
+    count.textContent = String(entry.count);
     const label = document.createElement("span");
-    label.textContent = section.records.length === 1 ? "aparat" : "aparatów";
+    label.className = "stock-location-share";
+    label.textContent = percent.format(entry.share);
 
-    item.append(createLocationPill(section.location), count, label);
-    fragment.append(item);
+    item.append(swatch, createLocationPill(entry.location), count, label);
+    legend.append(item);
   });
 
-  target.replaceChildren(fragment);
+  target.replaceChildren(chart, legend);
+}
+
+function createStockDonut(total, background) {
+  const chart = document.createElement("div");
+  chart.className = "stock-location-chart";
+  chart.style.background = background;
+  chart.setAttribute("aria-hidden", "true");
+  const center = document.createElement("div");
+  center.className = "stock-location-chart-center";
+  const sum = document.createElement("strong");
+  sum.textContent = String(total);
+  const unit = document.createElement("span");
+  unit.textContent = "szt.";
+  center.append(sum, unit);
+  chart.append(center);
+  return chart;
+}
+
+function stockModelChartData(sections, demoSections, source = "stock", location = "all") {
+  const selectedSections = source === "all" ? [...sections, ...demoSections] : source === "demo" ? demoSections : sections;
+  const models = new Map();
+  for (const section of selectedSections) {
+    if (location !== "all" && section.location !== location) continue;
+    for (const group of section.groups) {
+      const key = normalize(group.deviceName).replace(/[\s_-]+/g, " ").trim();
+      if (!models.has(key)) models.set(key, { name: group.deviceName, count: 0 });
+      models.get(key).count += group.count;
+    }
+  }
+  const sorted = [...models.values()].sort((a, b) => b.count - a.count || collator.compare(a.name, b.name));
+  const total = sorted.reduce((sum, entry) => sum + entry.count, 0);
+  const others = sorted.slice(6);
+  const entries = sorted.slice(0, 6);
+  if (others.length) entries.push({ name: `Pozostałe (${others.length})`, count: others.reduce((sum, entry) => sum + entry.count, 0) });
+  const colors = ["#16858a", "#e7954c", "#5686b6", "#83a56c", "#a68cb9", "#cb7887", "#cbd4d8"];
+  let cumulative = 0;
+  const stops = entries.map((entry, index) => {
+    entry.color = colors[index];
+    entry.share = total ? entry.count / total : 0;
+    const start = cumulative;
+    cumulative += entry.count;
+    return `${entry.color} ${start / total * 100}% ${cumulative / total * 100}%`;
+  });
+  return { total, entries, others, modelCount: sorted.length,
+    background: total ? `conic-gradient(${stops.join(", ")})` : "var(--stock-chart-empty)" };
+}
+
+function renderStockModelOverview(sections, demoSections) {
+  const panel = document.querySelector("#stockModelOverview");
+  const target = document.querySelector("#stockModelSummary");
+  if (!panel || !target) return;
+  const source = panel.dataset.modelSource || "stock";
+  const location = panel.dataset.modelLocation || "all";
+  panel.querySelectorAll("[data-stock-model-source], [data-stock-model-location]").forEach((button) => {
+    const sourceFilter = button.dataset.stockModelSource;
+    const locationFilter = button.dataset.stockModelLocation;
+    button.setAttribute("aria-pressed", String(sourceFilter === source || locationFilter === location));
+    button.onclick = () => {
+      if (sourceFilter) panel.dataset.modelSource = sourceFilter;
+      if (locationFilter) panel.dataset.modelLocation = locationFilter;
+      renderStockModelOverview(sections, demoSections);
+    };
+  });
+  const data = stockModelChartData(sections, demoSections, source, location);
+  const chart = createStockDonut(data.total, data.background);
+  const content = document.createElement("div");
+  content.className = "stock-model-content";
+  const caption = document.createElement("p");
+  caption.className = "stock-model-caption";
+  caption.textContent = data.total ? `${formatDeviceCount(data.total)} · Modele: ${data.modelCount}` : "Brak aparatów dla wybranych filtrów.";
+  content.append(caption);
+  const percent = new Intl.NumberFormat("pl-PL", { style: "percent", maximumFractionDigits: 1 });
+  const makeLegendRow = (entry) => {
+    const row = document.createElement("div");
+    row.className = "stock-model-legend-row";
+    const swatch = document.createElement("span");
+    swatch.className = "stock-location-swatch";
+    swatch.style.backgroundColor = entry.color || "#cbd4d8";
+    swatch.setAttribute("aria-hidden", "true");
+    const name = document.createElement("span");
+    name.textContent = entry.name;
+    const count = document.createElement("strong");
+    count.textContent = String(entry.count);
+    const share = document.createElement("span");
+    share.className = "stock-location-share";
+    share.textContent = percent.format(data.total ? entry.count / data.total : 0);
+    row.append(swatch, name, count, share);
+    return row;
+  };
+  const legend = document.createElement("div");
+  legend.className = "stock-model-legend";
+  legend.append(...data.entries.map(makeLegendRow));
+  content.append(legend);
+  if (data.others.length) {
+    const details = document.createElement("details");
+    details.className = "stock-model-others";
+    const summary = document.createElement("summary");
+    summary.textContent = `Pozostałe modele (${data.others.length})`;
+    const rows = document.createElement("div");
+    rows.className = "stock-model-legend";
+    details.addEventListener("toggle", () => {
+      if (details.open && !rows.childElementCount) rows.append(...data.others.map(makeLegendRow));
+    });
+    details.append(summary, rows);
+    content.append(details);
+  }
+
+  target.replaceChildren(chart, content);
 }
 
 function formatDeviceCount(count) {

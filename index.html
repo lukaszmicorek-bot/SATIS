@@ -14,7 +14,7 @@
     <link rel="shortcut icon" type="image/png" href="favicon-32.png?v=20260827-3">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20260827-3">
     <link rel="preload" href="InterVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="styles.css?v=20261218-2">
+  <link rel="stylesheet" href="styles.css?v=20261219-1">
   </head>
   <body>
     <main class="app-shell">
@@ -407,6 +407,23 @@
                 <div id="stockAuditHistoryList" class="stock-audit-history-list"></div>
               </div>
             </details>
+          </section>
+          <section id="stockModelOverview" class="stock-model-overview" data-model-source="stock" data-model-location="all" aria-label="Stan według modeli">
+            <div class="stock-model-heading">
+              <strong>Stan według modeli</strong>
+              <div class="stock-model-filters" role="group" aria-label="Rodzaj magazynu">
+                <button type="button" data-stock-model-source="stock" aria-pressed="true">Magazyn</button>
+                <button type="button" data-stock-model-source="demo" aria-pressed="false">Demo</button>
+                <button type="button" data-stock-model-source="all" aria-pressed="false">Razem</button>
+              </div>
+              <div class="stock-model-filters" role="group" aria-label="Miejsce">
+                <button type="button" data-stock-model-location="all" aria-pressed="true">Wszystkie</button>
+                <button type="button" data-stock-model-location="T12" aria-pressed="false">T12</button>
+                <button type="button" data-stock-model-location="P50" aria-pressed="false">P50</button>
+                <button type="button" data-stock-model-location="P63" aria-pressed="false">P63</button>
+              </div>
+            </div>
+            <div id="stockModelSummary" class="stock-model-summary" aria-live="polite"></div>
           </section>
           <section id="stockAuditWorkspace" class="stock-audit-workspace" aria-label="Sprawdzanie aparatów" hidden>
             <div class="stock-audit-workbar">
@@ -4010,26 +4027,26 @@
     </dialog>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" integrity="sha384-iLddHTLokph6Omwoyid4XKxHaWa6w41BnoEj0q5oOrzmYPpHIKt1wyjReA7s//pP" crossorigin="anonymous"></script>
-    <script src="supabase-config.js?v=20261218-2"></script>
-    <script src="data-layer.js?v=20261218-2"></script>
-    <script src="sync-layer.js?v=20261218-2"></script>
-    <script src="traffic-meter.js?v=20261218-2"></script>
-    <script src="repair-returns.js?v=20261218-2"></script>
-    <script src="offline-vault.js?v=20261218-2"></script>
-    <script src="offline-forms.js?v=20261218-2"></script>
-    <script src="stock-audit.js?v=20261218-2"></script>
-    <script src="complaint-shipping.js?v=20261218-2"></script>
-    <script src="vacation-attendance.js?v=20261218-2"></script>
-    <script src="tasks.js?v=20261218-2"></script>
-    <script src="client-journey.js?v=20261218-2"></script>
-    <script src="statistics.js?v=20261218-2"></script>
-    <script src="clients.js?v=20261218-2"></script>
-    <script src="tinnitus-forms.js?v=20261218-2"></script>
-    <script src="care-form.js?v=20261218-2"></script>
-    <script src="accessory-catalog.js?v=20261218-2"></script>
-    <script src="repair-catalog.js?v=20261218-2"></script>
-    <script src="wsa-repair-groups.js?v=20261218-2"></script>
-    <script src="mail-merge.js?v=20261218-2"></script>
-  <script src="app.js?v=20261218-2"></script>
+    <script src="supabase-config.js?v=20261219-1"></script>
+    <script src="data-layer.js?v=20261219-1"></script>
+    <script src="sync-layer.js?v=20261219-1"></script>
+    <script src="traffic-meter.js?v=20261219-1"></script>
+    <script src="repair-returns.js?v=20261219-1"></script>
+    <script src="offline-vault.js?v=20261219-1"></script>
+    <script src="offline-forms.js?v=20261219-1"></script>
+    <script src="stock-audit.js?v=20261219-1"></script>
+    <script src="complaint-shipping.js?v=20261219-1"></script>
+    <script src="vacation-attendance.js?v=20261219-1"></script>
+    <script src="tasks.js?v=20261219-1"></script>
+    <script src="client-journey.js?v=20261219-1"></script>
+    <script src="statistics.js?v=20261219-1"></script>
+    <script src="clients.js?v=20261219-1"></script>
+    <script src="tinnitus-forms.js?v=20261219-1"></script>
+    <script src="care-form.js?v=20261219-1"></script>
+    <script src="accessory-catalog.js?v=20261219-1"></script>
+    <script src="repair-catalog.js?v=20261219-1"></script>
+    <script src="wsa-repair-groups.js?v=20261219-1"></script>
+    <script src="mail-merge.js?v=20261219-1"></script>
+  <script src="app.js?v=20261219-1"></script>
   </body>
 </html>

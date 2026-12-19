@@ -2,6 +2,44 @@ const assert = require('node:assert/strict');
 const {test} = require('node:test');
 const fs = require('node:fs');
 const audit = require('../stock-audit.js');
+const vm = require('node:vm');
+
+test('stock donut uses current location counts, handles empty and single-location stock', () => {
+  const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
+  const start = source.indexOf('function stockLocationChartData(');
+  const end = source.indexOf('\nfunction renderStockLocationSummary(', start);
+  const ctx = vm.createContext({});
+  vm.runInContext(source.slice(start, end), ctx);
+  const sections = (...counts) => ['T12', 'P50', 'P63'].map((location, index) => ({location, records: Array(counts[index]).fill({})}));
+  const result = ctx.stockLocationChartData(sections(18, 24, 58));
+  assert.equal(result.total, 100);
+  assert.equal(result.entries[0].share, .18);
+  assert.equal(result.entries[2].start, 42);
+  assert.equal(result.entries[2].end, 100);
+  assert.equal(ctx.stockLocationChartData(sections(0, 0, 0)).background, 'var(--stock-chart-empty)');
+  assert.equal(ctx.stockLocationChartData(sections(0, 7, 0)).background, 'conic-gradient(var(--stock-location-P50) 0% 100%)');
+});
+
+test('model donut aggregates equal models across branches, separates stock and demo and retains all other models', () => {
+  const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
+  const start = source.indexOf('function stockModelChartData(');
+  const end = source.indexOf('\nfunction renderStockModelOverview(', start);
+  const ctx = vm.createContext({normalize: value => value.toLowerCase(), collator: new Intl.Collator('pl')});
+  vm.runInContext(source.slice(start, end), ctx);
+  const section = (location, pairs) => ({location, groups: pairs.map(([deviceName, count]) => ({deviceName, count}))});
+  const stock = [section('T12', [['Model A', 4], ['Model B', 2]]), section('P50', [['model-a', 3]]), section('P63', [['Model A', 2], ...Array.from({length: 8}, (_, i) => [`Model ${i + 1}`, 1])])];
+  const demo = [section('P50', [['Model A', 2], ['Demo X', 4]])];
+  const allStock = ctx.stockModelChartData(stock, demo);
+  assert.equal(allStock.total, 19);
+  assert.equal(allStock.entries[0].count, 9);
+  assert.equal(allStock.entries.length, 7);
+  assert.equal(allStock.entries.reduce((sum, item) => sum + item.count, 0), 19);
+  assert.equal(allStock.others.length, 4);
+  assert.equal(ctx.stockModelChartData(stock, demo, 'stock', 'T12').total, 6);
+  assert.equal(ctx.stockModelChartData(stock, demo, 'demo', 'P50').total, 6);
+  assert.equal(ctx.stockModelChartData(stock, demo, 'all', 'P50').total, 9);
+  assert.equal(ctx.stockModelChartData(stock, demo, 'demo', 'T12').background, 'var(--stock-chart-empty)');
+});
 const item = (id, serialNumber, location = 'P63', source = 'stock') => ({id, serialNumber, location, source, deviceName: `Model ${id}`});
 const fresh = items => ({workflowVersion: 2, sessionId: 'session-1', phase: 'active', location: 'P63',
   items, checkedItems: [], missingItems: [], history: [], checkedBy: 'Test Osoba', checkedAt: '2026-10-23'});

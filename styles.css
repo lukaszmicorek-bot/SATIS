@@ -12168,25 +12168,75 @@ td.row-actions {
 }
 
 .stock-location-summary {
+  --stock-location-T12: #aa9784;
+  --stock-location-P50: #9ca86c;
+  --stock-location-P63: #b3a1c3;
+  --stock-chart-empty: #e5eaec;
   display: flex;
   flex: 1 1 auto;
+  align-items: center;
   justify-content: flex-end;
-  gap: 8px;
+  gap: 16px;
   flex-wrap: wrap;
 }
 
+.stock-location-chart {
+  flex: 0 0 116px;
+  width: 116px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.stock-location-chart-center {
+  display: grid;
+  place-content: center;
+  width: 72%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  text-align: center;
+  background: #fff;
+  color: #003f5a;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-location-chart-center strong {
+  font-size: 1.65rem;
+  line-height: 1.1;
+}
+
+.stock-location-chart-center span {
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.stock-location-legend {
+  display: grid;
+  gap: 4px;
+}
+
 .stock-location-card {
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 9px 42px minmax(36px, auto) 54px;
   align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 4px 8px;
-  border: 1px solid rgba(212, 221, 228, 0.66);
-  border-radius: 6px;
-  background: #fbfcfd;
+  gap: 7px;
+  min-height: 27px;
   color: #526271;
   font-size: 0.76rem;
   font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.stock-location-swatch {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+}
+
+.stock-location-card strong,
+.stock-location-share {
+  text-align: right;
 }
 
 .stock-location-card strong {
@@ -12197,6 +12247,111 @@ td.row-actions {
 .stock-location-card span:not(.location-pill) {
   color: var(--muted);
 }
+
+.stock-model-overview {
+  --stock-chart-empty: #e5eaec;
+  margin-bottom: 14px;
+  padding: 10px 0 12px;
+  border-block: 1px solid #e1e8ea;
+}
+
+.stock-model-heading {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-bottom: 10px;
+}
+
+.stock-model-heading > strong {
+  color: #003f5a;
+  font-size: 0.9rem;
+  margin-right: auto;
+}
+
+.stock-model-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.stock-model-filters button {
+  min-height: 28px;
+  padding: 4px 10px;
+  border: 1px solid #d8e1e4;
+  border-radius: 6px;
+  color: #536873;
+  background: #f7fafb;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.stock-model-filters button[aria-pressed="true"] {
+  color: #003f5a;
+  background: #e8f4f4;
+  border-color: #8eb6b7;
+}
+
+.stock-model-filters [data-stock-model-location="T12"] { color: #6f604f; background: #faf8f5; }
+.stock-model-filters [data-stock-model-location="P50"] { color: #616b2f; background: #f7faec; }
+.stock-model-filters [data-stock-model-location="P63"] { color: #7b628b; background: #faf6fc; }
+.stock-model-filters [data-stock-model-location="T12"][aria-pressed="true"] { background: #e7ddd3; border-color: #aa9784; }
+.stock-model-filters [data-stock-model-location="P50"][aria-pressed="true"] { background: #e2e8ca; border-color: #9ca86c; }
+.stock-model-filters [data-stock-model-location="P63"][aria-pressed="true"] { background: #e8dff0; border-color: #b3a1c3; }
+
+.stock-model-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 12px 20px;
+}
+
+.stock-model-summary .stock-location-chart {
+  flex-basis: 132px;
+  width: 132px;
+  align-self: flex-start;
+}
+
+.stock-model-content {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.stock-model-caption {
+  margin: 0 0 6px;
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.stock-model-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+  column-gap: 22px;
+  row-gap: 3px;
+}
+
+.stock-model-legend-row {
+  display: grid;
+  grid-template-columns: 9px minmax(0, 1fr) minmax(28px, auto) 54px;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  color: #38525c;
+}
+
+.stock-model-legend-row strong {
+  color: #003f5a;
+  text-align: right;
+}
+
+.stock-model-legend-row .stock-location-share { color: var(--muted); }
+.stock-model-others { margin-top: 6px; }
+.stock-model-others summary { color: #3c7078; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
+.stock-model-others[open] .stock-model-legend { margin-top: 6px; }
 
 .stock-audit-panel {
   display: grid;
