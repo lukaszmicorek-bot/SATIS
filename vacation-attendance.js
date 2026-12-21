@@ -25,7 +25,7 @@
       const absence=!weekend&&!feast&&(!schedule||plan)?relevant.find(r=>r.dateFrom<=date&&r.dateTo>=date&&!['NADGODZINY','WCZEŚNIEJSZE WYJŚCIE','TERMIN GODZINOWY'].includes(r.type)):null;
       const partial=!weekend&&!feast&&(!schedule||plan)?relevant.find(r=>r.dateFrom<=date&&r.dateTo>=date&&r.type==='WCZEŚNIEJSZE WYJŚCIE'):null;
       if(sickAbsence)note="L4 - chorobowe";
-      else if(absence)note=Number(absence.hours)>0?"Nieobecność godzinowa":({WYPOCZYNKOWY:"Urlop wypoczynkowy","NA ŻĄDANIE":"Urlop na żądanie","ZA SOBOTĘ":"Wolne za sobotę","ZA WEEKEND":"Wolne za weekend"}[absence.type]||"Nieobecność");
+      else if(absence)note=absence.type==="SZKOLENIE"?"Szkolenie":Number(absence.hours)>0?"Nieobecność godzinowa":({WYPOCZYNKOWY:"Urlop wypoczynkowy","NA ŻĄDANIE":"Urlop na żądanie","ZA SOBOTĘ":"Wolne za sobotę","ZA WEEKEND":"Wolne za weekend"}[absence.type]||"Nieobecność");
       else if(partial)note="Wcześniejsze wyjście";
       else if(plan)[start,end]=plan;
       else if(schedule&&!weekend&&!feast)note="Wolne wg grafiku";

@@ -237,6 +237,27 @@ const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
     assert.equal(attemptedUpdate.rows.length,0,'staff cannot change the private employee schedule');
     await db.exec('reset role');
 
+    // Training adds one allowed category without changing the existing security rules or annual balance.
+    const trainingGuardBefore=(await one("select pg_get_functiondef('public.vacation_guard_request()'::regprocedure) definition")).definition;
+    await db.exec(read('supabase-vacation-training.sql'));
+    await db.exec(read('supabase-vacation-training.sql'));
+    const trainingGuardAfter=(await one("select pg_get_functiondef('public.vacation_guard_request()'::regprocedure) definition")).definition;
+    assert.equal(trainingGuardAfter,trainingGuardBefore.replace("'L4','INNY')","'L4','INNY','SZKOLENIE')"));
+    const trainingBalanceBefore=await balance('oliwia');
+    const training={...request,id:'training-test',type:'SZKOLENIE',dateFrom:'2026-12-07',dateTo:'2026-12-08',ownerLeave:false};
+    await login(staff,'gabinet@example.test');
+    const trainingSaved=(await submit(training,randomUUID())).receipt[0];
+    assert.equal(trainingSaved.data.type,'SZKOLENIE');assert.equal(trainingSaved.data.status,'OCZEKUJE');
+    await denied(submit({...training,id:'training-duplicate'},randomUUID()));
+    await login(owner,'satis@pracowniasluchu.pl');
+    await writeL4({...trainingSaved.data,status:'ZATWIERDZONY'},1);
+    await db.exec('reset role');
+    assert.deepEqual(await balance('oliwia'),trainingBalanceBefore);
+    await login(staff,'gabinet@example.test');
+    assert.equal((await one('select vacation_read_authorized() result')).result.requests.find(r=>r.id===training.id).data.type,'ZAJĘTOŚĆ');
+    await assert.rejects(submit({...sick,id:'training-guard-l4-denied'},randomUUID()),e=>e.code==='42501');
+    await db.exec('reset role');
+
     await db.exec("select set_config('request.jwt.claims','{}',false); set role anon;");
     await denied(submit());
     await denied(one('select vacation_read_authorized() result'));

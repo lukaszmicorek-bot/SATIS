@@ -43,6 +43,13 @@ test('overtime and early exit are preserved as hourly, non-leave records', () =>
     assert.equal(context.vacationRequestUsesHours(record), true);
     assert.equal(context.vacationUsesAnnualAllowance(record), false);
   }
+  const training = context.normalizeVacationRequest({employeeName:'Osoba Testowa',dateFrom:'2026-09-07',dateTo:'2026-09-08',type:'SZKOLENIE',hours:0});
+  assert.equal(training.type, 'SZKOLENIE');
+  assert.equal(training.days, 1);
+  assert.equal(context.vacationUsesAnnualAllowance(training), false);
+  assert.equal(context.vacationRequestUsesHours(training, {unit:'HOURS'}), true);
+  assert.match(html, /data-vacation-type="SZKOLENIE">Szkolenie/);
+  assert.match(css, /data-vacation-type="SZKOLENIE"/);
 });
 
 test('vacation form exposes both time types and requires their hours', () => {

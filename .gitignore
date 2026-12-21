@@ -110,6 +110,7 @@
 !/supabase-vacation-read-submitted.sql
 !/supabase-vacation-weekend-range.sql
 !/supabase-vacation-l4.sql
+!/supabase-vacation-training.sql
 !/supabase-vacation-attendance-l4.sql
 !/supabase-vacation-attendance-private.sql
 !/tests/vacation-l4.test.cjs

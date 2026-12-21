@@ -1,5 +1,5 @@
 {
-  "app_version": "20261221-1",
+  "app_version": "20261221-2",
   "asset_policy_sha256": "3e4ebeaff4e53fdb242e731fdea245dc0ea8c6446bf8402c0dd98b5e0132c4b4",
   "asset_policy_version": 1,
   "external_dependencies": [
@@ -23,8 +23,8 @@
       "sha256": "0a4c5ea3e0f47ebd4ad63057021376737bb203683e67cc31e561cf28ce354a49"
     },
     "app.js": {
-      "bytes": 2030875,
-      "sha256": "28aa672803f52b9064a2dee70be28289af04163d730e360d73371c256b44a347"
+      "bytes": 2031732,
+      "sha256": "e736576ce4f6336cd3495693e12b9846ffe67e8a4c4da921d3395258b02299c4"
     },
     "apple-touch-icon.png": {
       "bytes": 8918,
@@ -63,8 +63,8 @@
       "sha256": "7dbb634a09c9e4d7496a74b9a4fcccb483ca0d4eb056aa7c27d9d547f0e39978"
     },
     "index.html": {
-      "bytes": 508747,
-      "sha256": "cec7a085c0dbcfe9c9b832664278d5bb281591e6cb6ab55e16bd66660b07d82c"
+      "bytes": 508835,
+      "sha256": "0691ffc770758e0db0e58685b1df2a81467c1abf4756bf1893d8c9f648dd16a3"
     },
     "mail-merge-pdf.mjs": {
       "bytes": 5940,
@@ -180,7 +180,7 @@
     },
     "offline-sw.js": {
       "bytes": 3484,
-      "sha256": "8b061b532a17be342c5fa2e40b61fc8b81aaf15f6cae938b749444a62ecb7b2e"
+      "sha256": "f697480f381f6266b70103a223eec64cfc04a4c8207044a9f550f2222bf56645"
     },
     "offline-vault.js": {
       "bytes": 5688,
@@ -227,8 +227,8 @@
       "sha256": "388a158dd96891f27fd58d3191606f0c53707673c9e9557b36d345be37027b87"
     },
     "styles.css": {
-      "bytes": 509871,
-      "sha256": "7e6ec4779acb5f22962bf5ae079d51fdd6370cefd39786f22864037d582db1e4"
+      "bytes": 510619,
+      "sha256": "b9dc99343b2ba35f1abee4d11343328001fb301f949cee92fa6cd11e8ac0dcba"
     },
     "supabase-config.js": {
       "bytes": 227,
@@ -251,8 +251,8 @@
       "sha256": "247dae2ad6fecb5e3563ede1a2dc40617aaadf5feaa115945b598f77d4663d26"
     },
     "vacation-attendance.js": {
-      "bytes": 6759,
-      "sha256": "714876260cc7d2c619a94e80964c907fed235ffb5bf832b4492029f5c1b4530f"
+      "bytes": 6798,
+      "sha256": "af0fac84ed2d6cb8bd28bdb9ca7fc46e395677bf3d53d9bd1f07a10fabf7c2d9"
     },
     "vendor/pdfjs-6.5.438/LICENSE": {
       "bytes": 10174,

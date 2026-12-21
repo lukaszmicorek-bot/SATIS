@@ -3338,6 +3338,7 @@ h2 {
 .vacation-today-person[data-tone="leave"] { --today-accent: #d3a250; --today-tint: #fff2d9; --today-ink: #8d5c20; }
 .vacation-today-person[data-tone="sick"] { --today-accent: #bd7188; --today-tint: #faeaf0; --today-ink: #8b344b; }
 .vacation-today-person[data-tone="partial"] { --today-accent: #a38abb; --today-tint: #f2ecf7; --today-ink: #715887; }
+.vacation-today-person[data-tone="training"] { --today-accent: #649cc0; --today-tint: #e8f3fa; --today-ink: #285d80; }
 .vacation-today-person > strong { color: #003f5a; font-size: 0.8rem; overflow-wrap: anywhere; }
 .vacation-today-person > .location-pill { min-height: 19px; padding: 1px 5px; font-size: 0.65rem; }
 .vacation-today-status {
@@ -3702,6 +3703,12 @@ h2 {
   border-color: #e8c5cf;
 }
 
+.vacation-type-choices button[data-vacation-type="SZKOLENIE"].active {
+  color: #285d80;
+  background: #dceef8;
+  border-color: #9dc3dd;
+}
+
 .vacation-type-choices button[data-vacation-type="INNY"].active {
   border-color: #667985;
   color: #fff;
@@ -3896,6 +3903,10 @@ h2 {
   box-shadow: inset 3px 0 #cb91a0;
 }
 
+.vacation-history-table tr[data-vacation-type="SZKOLENIE"] { background: #f1f8fc; }
+.vacation-history-table tr[data-vacation-type="SZKOLENIE"] td:first-child { box-shadow: inset 3px 0 #83b1cf; }
+.vacation-history-table tr[data-vacation-type="SZKOLENIE"] td:nth-child(2) { color: #285d80; font-weight: 700; }
+
 .vacation-history-table tr.vacation-sick-leave {
   background: #fff4f5;
 }
@@ -4014,6 +4025,8 @@ h2 {
 .vacation-preview-day.period-edge { background: #bbddea; font-weight: 700; }
 .vacation-preview-day.in-period.period-owner { background: #f1eafa; color: #694d7d; }
 .vacation-preview-day.period-edge.period-owner { background: #ddcbed; color: #593c70; }
+.vacation-preview-day.in-period.period-training { background: #e8f3fa; color: #285d80; }
+.vacation-preview-day.period-edge.period-training { background: #c9e2f2; color: #285d80; }
 .vacation-preview-day.in-period.period-t12 { background: #f5f1ec; color: #6f604f; }
 .vacation-preview-day.period-edge.period-t12 { background: #e3d8cd; color: #5f5042; }
 .vacation-preview-day.in-period.period-p50 { background: #f1f5df; color: #616b2f; }

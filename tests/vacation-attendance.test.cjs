@@ -1,6 +1,11 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const attendance=require('../vacation-attendance.js');
 const input={year:2026,month:11,employee:{id:'jw',name:'Osoba Testowa',attendanceSchedule:{1:['11:00','17:00'],3:['10:00','16:00'],4:['08:00','16:00']}},holiday:date=>({'2026-11-01':{name:'Wszystkich Świętych'},'2026-11-11':{name:'Narodowe Święto Niepodległości'}}[date]||null)};
+test('approved training is marked separately on the attendance sheet',()=>{
+ const training={employeeId:'jw',type:'SZKOLENIE',status:'ZATWIERDZONY',dateFrom:'2026-11-02',dateTo:'2026-11-02',hours:6};
+ assert.equal(attendance.build({...input,requests:[training]}).rows[1].note,'Szkolenie');
+ assert.equal(attendance.build({...input,requests:[{...training,status:'OCZEKUJE'}]}).rows[1].start,'11:00');
+});
 test('November 2026 has 30 dated rows, correct Polish title and JW weekly hours',()=>{
  const m=attendance.build(input);assert.equal(m.title,'Lista obecności · Listopad 2026');assert.equal(m.rows.length,30);
  for(const [day,start,end]of [[2,'11:00','17:00'],[4,'10:00','16:00'],[5,'08:00','16:00'],[9,'11:00','17:00'],[30,'11:00','17:00']]){const row=m.rows[day-1];assert.equal(row.start,start);assert.equal(row.end,end);}

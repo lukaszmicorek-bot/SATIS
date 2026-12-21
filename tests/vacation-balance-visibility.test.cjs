@@ -232,6 +232,7 @@ test('daily staff overview distinguishes schedule, approved absences, pending le
   assert.equal(status([{...approved,hours:2}]).label,'Urlop godzinowy');
   assert.equal(status([{...approved,hours:6}]).tone,'leave');
   assert.equal(status([{...approved,type:'L4'}]).tone,'sick');
+  assert.equal(status([{...approved,type:'SZKOLENIE'}]).tone,'training');
   assert.equal(status([{...approved,type:'WCZEŚNIEJSZE WYJŚCIE',hours:1}]).tone,'partial');
   assert.equal(status([], '2026-12-22').tone,'off');
   assert.equal(status([], '2026-12-24').detail,'Wigilia');

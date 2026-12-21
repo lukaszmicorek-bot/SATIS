@@ -24604,7 +24604,7 @@ function normalizeVacationRequest(entry) {
   const dateFrom = isoDateForSave(entry?.dateFrom);
   const dateTo = isoDateForSave(entry?.dateTo || entry?.dateFrom);
   if (!employeeName || !dateFrom || !dateTo) return null;
-  const type = ["WYPOCZYNKOWY", "ZA SOBOTĘ", "ZA WEEKEND", "NA ŻĄDANIE", "NADGODZINY", "WCZEŚNIEJSZE WYJŚCIE", "L4", "INNY", "ZAJĘTOŚĆ", "TERMIN GODZINOWY"].includes(entry?.type)
+  const type = ["WYPOCZYNKOWY", "ZA SOBOTĘ", "ZA WEEKEND", "NA ŻĄDANIE", "NADGODZINY", "WCZEŚNIEJSZE WYJŚCIE", "SZKOLENIE", "L4", "INNY", "ZAJĘTOŚĆ", "TERMIN GODZINOWY"].includes(entry?.type)
     ? entry.type
     : "WYPOCZYNKOWY";
   const status = ["OCZEKUJE", "ZATWIERDZONY", "ODRZUCONY"].includes(entry?.status) ? entry.status : "OCZEKUJE";
@@ -24811,6 +24811,7 @@ function vacationTypeLabel(type) {
     "NA ŻĄDANIE": "Urlop na żądanie",
     NADGODZINY: "Nadgodziny",
     "WCZEŚNIEJSZE WYJŚCIE": "Wcześniejsze wyjście",
+    SZKOLENIE: "Szkolenie",
     L4: "L4 · Zwolnienie lekarskie",
     INNY: "Inna nieobecność"
   }[type] || type;
@@ -24847,6 +24848,8 @@ function vacationTodayStatus(employee, requests, isoDate) {
   const pending = relevant.some(request => request.status === "OCZEKUJE");
   const result = (tone, label, detail = "") => ({ tone, label, detail, pending });
   if (approved.some(vacationIsSickLeave)) return result("sick", "L4");
+  const training = approved.find(request => request.type === "SZKOLENIE");
+  if (training) return result("training", "Szkolenie", training.hours ? `${formatVacationAmount(training.hours)} godz.` : "");
   if (off) {
     const overtime = approved.find(request => request.type === "NADGODZINY");
     if (overtime) return result("partial", "Nadgodziny", `${formatVacationAmount(overtime.hours)} godz.`);
@@ -25408,7 +25411,7 @@ function updateVacationUnitFields() {
     ? "Liczba nadgodzin"
     : type === "WCZEŚNIEJSZE WYJŚCIE"
       ? "Liczba godzin wcześniejszego wyjścia"
-      : "Liczba godzin urlopu";
+      : type === "SZKOLENIE" ? "Liczba godzin szkolenia" : "Liczba godzin urlopu";
 }
 
 function updateVacationOwnerLeaveField() {
@@ -25479,6 +25482,7 @@ function vacationPeriodPreviewMonths(from, to) {
 
 function vacationPeriodTone(request) {
   if (vacationShowSickLeave(request)) return "sick";
+  if (request?.type === "SZKOLENIE" && !request.redacted) return "training";
   if (request?.ownerLeave) return "owner";
   const employee = vacationEmployees.find((item) => item.id === request?.employeeId);
   const workstation = normalizeRepairLocation(employee?.workstation || request?.workstation || "");
@@ -26118,7 +26122,9 @@ async function submitVacationRequest(event) {
       : request.status === "ZATWIERDZONY" ? "Wpis został zapisany." : "Wniosek został wysłany do zatwierdzenia.");
   } catch (error) {
     if (authUser !== currentSupabaseUser) return;
-    alert(error.message);
+    alert(type === "SZKOLENIE" && /Invalid vacation type or status/i.test(error.message || "")
+      ? "Administrator musi uruchomić supabase-vacation-training.sql w SQL Editor Supabase przed zapisaniem szkolenia."
+      : error.message);
   } finally {
     submitVacationRequest.pending = false;
     if (typeof submitVacationRequestBtn !== "undefined" && submitVacationRequestBtn) {
@@ -30000,6 +30006,7 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
     const workstation = employeeWorkstations.get(request.employeeId) || "";
     const dateFrom = isoDateForSave(request.dateFrom);
     const dateTo = isoDateForSave(request.dateTo || request.dateFrom);
+    const training = request.type === "SZKOLENIE" && !request.redacted && (canViewPrivateModules() || request.employeeId === vacationMyEmployeeId());
     if (vacationTypeUsesHours(request.type)) {
       const canViewDetails = canViewPrivateModules() || request.employeeId === vacationMyEmployeeId();
       add(
@@ -30014,14 +30021,14 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
       return;
     }
     if (dateFrom < start && dateTo >= start) {
-      add(start, "vacation", "Trwa urlop", firstName, `${employee}\n${formatDate(dateFrom)} - ${formatDate(dateTo)}`, `${request.id}:ongoing`, workstation);
+      add(start, "vacation", training ? "Trwa szkolenie" : "Trwa urlop", firstName, `${employee}\n${formatDate(dateFrom)} - ${formatDate(dateTo)}`, `${request.id}:ongoing`, workstation);
     }
     if (dateFrom && dateFrom === dateTo) {
-      add(dateFrom, "vacation", "Urlop w dniu", firstName, employee, `${request.id}:day`, workstation);
+      add(dateFrom, "vacation", training ? "Szkolenie" : "Urlop w dniu", firstName, employee, `${request.id}:day`, workstation);
       return;
     }
-    add(dateFrom, "vacation", "Początek urlopu", firstName, employee, `${request.id}:from`, workstation);
-    add(dateTo, "vacation", "Koniec urlopu", firstName, employee, `${request.id}:to`, workstation);
+    add(dateFrom, "vacation", training ? "Początek szkolenia" : "Początek urlopu", firstName, employee, `${request.id}:from`, workstation);
+    add(dateTo, "vacation", training ? "Koniec szkolenia" : "Koniec urlopu", firstName, employee, `${request.id}:to`, workstation);
   });
 
   if (canViewPrivateModules()) {
