@@ -30829,7 +30829,8 @@ function openDatePicker(input) {
   activeDateInput = input;
 
   const selectedDate = parseIsoDate(input.value);
-  const baseDate = selectedDate || new Date();
+  const vacationStart = input === vacationDateToInput ? parseIsoDate(vacationDateFromInput?.value) : null;
+  const baseDate = vacationStart && (!selectedDate || selectedDate < vacationStart) ? vacationStart : selectedDate || new Date();
   datePickerMonth = new Date(baseDate.getFullYear(), baseDate.getMonth(), 1);
 
   const hostDialog = input.closest("dialog");

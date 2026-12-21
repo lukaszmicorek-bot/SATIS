@@ -72,3 +72,28 @@ test('time records stay out of leave balances and full-day occupancy', () => {
   assert.match(css, /data-vacation-type="NADGODZINY"/);
   assert.match(css, /data-vacation-type="WCZEŚNIEJSZE WYJŚCIE"/);
 });
+
+test('opening the vacation end picker starts near the selected start, even in a distant year', () => {
+  const body = {};
+  const picker = {parentElement: body, hidden: true};
+  const input = value => ({value, closest: () => null});
+  const from = input('27.07.2030'), to = input('');
+  const context = vm.createContext({document: {body}, vacationDateFromInput: from, vacationDateToInput: to,
+    activeDateInput: null, datePickerMonth: null, ensureDatePicker: () => picker, renderDatePicker() {}, positionDatePicker() {}});
+  for (const name of ['isoDateFromParts','isoDateForSave','parseIsoDate','openDatePicker']) vm.runInContext(extract(name), context);
+  const month = () => [context.datePickerMonth.getFullYear(), context.datePickerMonth.getMonth() + 1];
+  context.openDatePicker(to);
+  assert.deepEqual(month(), [2030,7]);
+  to.value = '10.06.2030';
+  context.openDatePicker(to);
+  assert.deepEqual(month(), [2030,7], 'ignore an end date earlier than the new start');
+  to.value = '03.08.2030';
+  context.openDatePicker(to);
+  assert.deepEqual(month(), [2030,8], 'retain an already valid end date');
+  context.openDatePicker(input('17.02.2029'));
+  assert.deepEqual(month(), [2029,2], 'unrelated date pickers retain their own month');
+  from.value = '';to.value = '';
+  context.openDatePicker(to);
+  const today = new Date();
+  assert.deepEqual(month(), [today.getFullYear(),today.getMonth() + 1]);
+});
