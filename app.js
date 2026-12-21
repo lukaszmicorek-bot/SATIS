@@ -1536,6 +1536,7 @@ function updatePrivateModulesVisibility() {
   });
   updateCapdNormSourceAccess();
   if (vacationEmployeeAdmin) vacationEmployeeAdmin.hidden = !ownerVisible;
+  renderVacationToday();
   updateVacationOwnerLeaveField();
   if (vacationRemainingCard) vacationRemainingCard.hidden = !sharedVisible || !vacationCanViewBalance(selectedVacationEmployee());
   vacationSummary?.classList.toggle("gabinet-view", !ownerVisible);
@@ -3053,6 +3054,7 @@ function clearSensitiveApplicationState() {
   pricingPcprList = [];
   vacationEmployees = [];
   vacationRequests = [];
+  document.querySelector("#vacationTodayList")?.replaceChildren();
   workTimeRecords = [];
   workTimeEditingKey = "";
   workTimeStoreReady = false;
@@ -24827,6 +24829,85 @@ function vacationRequestBlocksDay(request) {
   return !vacationTypeUsesHours(request?.type);
 }
 
+function vacationTodayStatus(employee, requests, isoDate) {
+  const date = parseIsoDate(isoDate);
+  const weekday = date?.getDay();
+  const holiday = polishPublicHolidayOnDate(isoDate);
+  const version = (employee.workSchedules || []).filter(item => item.from <= isoDate).at(-1);
+  const attendance = globalThis.SatisVacationAttendance?.normalizeSchedule(employee.attendanceSchedule) || null;
+  const schedule = version ? version.days[weekday || 7] : attendance?.[weekday];
+  const start = version ? schedule?.start : schedule?.[0];
+  const end = version ? schedule?.end : schedule?.[1];
+  const minutes = workTimeIntervalMinutes(start, end);
+  const hasSchedule = Boolean(version || attendance);
+  const off = Boolean(holiday || (hasSchedule ? !minutes : weekday === 0 || weekday === 6));
+  const relevant = requests.filter(request => request.employeeId === employee.id && !request.redacted
+    && request.dateFrom <= isoDate && request.dateTo >= isoDate);
+  const approved = relevant.filter(request => request.status === "ZATWIERDZONY");
+  const pending = relevant.some(request => request.status === "OCZEKUJE");
+  const result = (tone, label, detail = "") => ({ tone, label, detail, pending });
+  if (approved.some(vacationIsSickLeave)) return result("sick", "L4");
+  if (off) {
+    const overtime = approved.find(request => request.type === "NADGODZINY");
+    if (overtime) return result("partial", "Nadgodziny", `${formatVacationAmount(overtime.hours)} godz.`);
+    return result("off", "Wolne", holiday?.name || (hasSchedule ? "Według grafiku" : "Weekend"));
+  }
+  const absences = approved.filter(vacationRequestBlocksDay);
+  const fullAbsence = absences.find(request => !request.hours || request.dateFrom !== request.dateTo
+    || (minutes > 0 && request.hours * 60 >= minutes));
+  if (fullAbsence) return result("leave", ["WYPOCZYNKOWY", "NA ŻĄDANIE", "ZA SOBOTĘ", "ZA WEEKEND"].includes(fullAbsence.type) ? "Urlop" : "Nieobecność", vacationTypeLabel(fullAbsence.type));
+  if (absences.length) return result("partial", "Urlop godzinowy", `${formatVacationAmount(absences.reduce((sum, request) => sum + Number(request.hours || 0), 0))} godz.`);
+  const early = approved.find(request => request.type === "WCZEŚNIEJSZE WYJŚCIE");
+  if (early) return result("partial", "Wcześniejsze wyjście", `${formatVacationAmount(early.hours)} godz.`);
+  return minutes ? result("work", "W pracy", `${start}–${end}`) : result("unknown", "Brak urlopu", "Brak grafiku");
+}
+
+function renderVacationToday(isoDate = todayInputValue()) {
+  const panel = document.querySelector("#vacationTodayOverview");
+  const list = document.querySelector("#vacationTodayList");
+  const dateLabel = document.querySelector("#vacationTodayDate");
+  if (!panel || !list || !dateLabel) return;
+  panel.hidden = !canViewPrivateModules();
+  if (panel.hidden) {
+    list.replaceChildren();
+    dateLabel.textContent = "";
+    dateLabel.removeAttribute("datetime");
+    return;
+  }
+  dateLabel.dateTime = isoDate;
+  dateLabel.textContent = `${formatVacationWeekday(isoDate)}, ${formatDate(isoDate)}`;
+  const ready = !hasSupabaseConfig || (loadVacationData.access?.userId === currentSupabaseUser?.id
+    && vacationEmployeesSupabaseAvailable === true && vacationRequestsSupabaseAvailable === true);
+  const employees = ready ? vacationEmployeesForYear(Number(isoDate.slice(0, 4))).filter(employee => !employee.redacted) : [];
+  if (!employees.length) {
+    const empty = document.createElement("span");
+    empty.className = "vacation-today-empty";
+    empty.textContent = ready ? "Brak pracowników w bieżącym roku." : loadVacationData.error || "Wczytywanie danych…";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...employees.map(employee => {
+    const status = vacationTodayStatus(employee, vacationRequests, isoDate);
+    const item = document.createElement("div");
+    item.className = "vacation-today-person";
+    item.dataset.tone = status.tone;
+    const name = document.createElement("strong");
+    name.textContent = employee.name;
+    const label = document.createElement("span");
+    label.className = "vacation-today-status";
+    label.textContent = status.label;
+    item.append(name);
+    if (employee.workstation) item.append(createLocationPill(employee.workstation));
+    item.append(label);
+    if (status.detail || status.pending) {
+      const detail = document.createElement("small");
+      detail.textContent = [status.detail, status.pending ? "Wniosek oczekuje" : ""].filter(Boolean).join(" · ");
+      item.append(detail);
+    }
+    return item;
+  }));
+}
+
 function vacationWeekendDatesFromNotes(request) {
   const notes = String(request?.notes || "");
   const fallbackYear = Number(request?.year) || new Date().getFullYear();
@@ -25692,6 +25773,7 @@ function formatVacationWeekday(value) {
 
 function renderVacationModule() {
   renderVacationYearOptions();
+  renderVacationToday();
   renderVacationEmployees();
   renderVacationSaturdayHolidays();
   updateVacationSaturdayField();
@@ -30212,6 +30294,7 @@ function refreshCurrentDateWidget(now = new Date(), force = false) {
   if (!widget || !button || !weekday || !value || !calendar) return;
   const isoDate = isoDateFromParts(now.getFullYear(), now.getMonth() + 1, now.getDate());
   const yearChanged = Boolean(value.dateTime && value.dateTime.slice(0, 4) !== isoDate.slice(0, 4));
+  if (activeNotebook === "vacation" && value.dateTime !== isoDate) renderVacationToday(isoDate);
   weekday.textContent = now.toLocaleDateString("pl-PL", { weekday: "long" });
   value.textContent = now.toLocaleDateString("pl-PL", { day: "numeric", month: "long", year: "numeric" });
   value.dateTime = isoDate;

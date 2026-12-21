@@ -3294,6 +3294,67 @@ h2 {
   font-weight: 900;
 }
 
+.vacation-today-overview {
+  margin: 0 0 15px;
+  padding: 9px 0 12px;
+  border-block: 1px solid #e0e8e9;
+}
+
+.vacation-today-overview > header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin-bottom: 8px;
+}
+
+.vacation-today-overview > header strong { color: #003f5a; font-size: 0.88rem; }
+.vacation-today-overview > header time { color: #365d68; font-size: 0.8rem; font-weight: 700; }
+.vacation-today-overview > header small { color: #6b7b81; font-size: 0.72rem; }
+
+.vacation-today-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 7px;
+}
+
+.vacation-today-person {
+  --today-accent: #87969b;
+  --today-tint: #f0f3f4;
+  --today-ink: #536871;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid #e0e7e8;
+  border-left: 3px solid var(--today-accent);
+  border-radius: 6px;
+  background: #fff;
+}
+
+.vacation-today-person[data-tone="work"] { --today-accent: #55a37d; --today-tint: #e7f4ec; --today-ink: #266748; }
+.vacation-today-person[data-tone="leave"] { --today-accent: #d3a250; --today-tint: #fff2d9; --today-ink: #8d5c20; }
+.vacation-today-person[data-tone="sick"] { --today-accent: #bd7188; --today-tint: #faeaf0; --today-ink: #8b344b; }
+.vacation-today-person[data-tone="partial"] { --today-accent: #a38abb; --today-tint: #f2ecf7; --today-ink: #715887; }
+.vacation-today-person > strong { color: #003f5a; font-size: 0.8rem; overflow-wrap: anywhere; }
+.vacation-today-person > .location-pill { min-height: 19px; padding: 1px 5px; font-size: 0.65rem; }
+.vacation-today-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: var(--today-ink);
+  background: var(--today-tint);
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+.vacation-today-status::before { content: ""; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--today-accent); }
+.vacation-today-person > small { flex: 0 0 100%; color: #687b83; font-size: 0.69rem; }
+.vacation-today-empty { color: var(--muted); font-size: 0.78rem; }
+
 .vacation-employee-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

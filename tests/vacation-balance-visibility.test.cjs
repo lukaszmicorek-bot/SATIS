@@ -210,3 +210,51 @@ test('L4 stays out of used and pending totals for days and hours', () => {
   assert.equal(String(ctx.vacationUsedTotal.textContent), '24');
   assert.equal(String(ctx.vacationRemainingTotal.textContent), '16');
 });
+
+test('daily staff overview distinguishes schedule, approved absences, pending leave and days off', () => {
+  const ctx = vm.createContext({
+    parseIsoDate: value => new Date(`${value}T12:00:00`),
+    polishPublicHolidayOnDate: value => value === '2026-12-24' ? {name:'Wigilia'} : null,
+    SatisVacationAttendance: require('../vacation-attendance.js'),
+    vacationTypeLabel: value => value, formatVacationAmount: String
+  });
+  for (const name of ['workTimeIntervalMinutes','vacationTypeUsesHours','vacationRequestBlocksDay','vacationIsSickLeave','vacationTodayStatus']) vm.runInContext(extract(name),ctx);
+  const employee = {id:'a', attendanceSchedule:{1:['11:00','17:00'],4:['08:00','16:00']}};
+  const date = '2026-12-21';
+  const approved = {employeeId:'a',dateFrom:date,dateTo:date,type:'WYPOCZYNKOWY',status:'ZATWIERDZONY',hours:0};
+  const status = (requests=[],day=date,person=employee)=>ctx.vacationTodayStatus(person,requests,day);
+  assert.equal(status().tone,'work');
+  assert.equal(status().detail,'11:00–17:00');
+  assert.equal(status([{...approved,status:'OCZEKUJE'}]).tone,'work');
+  assert.equal(status([{...approved,status:'OCZEKUJE'}]).pending,true);
+  assert.equal(status([{...approved,status:'ODRZUCONY'}]).tone,'work');
+  assert.equal(status([approved]).tone,'leave');
+  assert.equal(status([{...approved,hours:2}]).label,'Urlop godzinowy');
+  assert.equal(status([{...approved,hours:6}]).tone,'leave');
+  assert.equal(status([{...approved,type:'L4'}]).tone,'sick');
+  assert.equal(status([{...approved,type:'WCZEŚNIEJSZE WYJŚCIE',hours:1}]).tone,'partial');
+  assert.equal(status([], '2026-12-22').tone,'off');
+  assert.equal(status([], '2026-12-24').detail,'Wigilia');
+  assert.equal(status([], '2026-12-26').tone,'off');
+  assert.equal(status([], date, {id:'a'}).label,'Brak urlopu');
+  assert.equal(status([], date, {...employee,workSchedules:[{from:'2026-12-01',days:{1:{start:'08:00',end:'16:00'}}}]}).detail,'08:00–16:00');
+});
+
+test('daily staff overview is cleared for gabinet and only uses the current year with authorized data', () => {
+  const node = () => ({children:[],textContent:'',hidden:true,dataset:{},append(...nodes){this.children.push(...nodes)},replaceChildren(...nodes){this.children=nodes},removeAttribute(){}});
+  const panel=node(),list=node(),date=node();
+  let year;
+  const ctx=vm.createContext({owner:true,hasSupabaseConfig:true,currentSupabaseUser:{id:'satis'},
+    loadVacationData:{access:{userId:'satis'}},vacationEmployeesSupabaseAvailable:true,vacationRequestsSupabaseAvailable:true,
+    canViewPrivateModules:()=>ctx.owner,formatVacationWeekday:()=> 'poniedziałek',formatDate:value=>value,
+    vacationEmployeesForYear:value=>{year=value;return [{id:'a',name:'Test Osoba',workstation:'P50'}]},
+    vacationRequests:[],vacationTodayStatus:()=>({tone:'work',label:'W pracy',detail:'08:00–15:00'}),createLocationPill:node,
+    document:{querySelector:selector=>({'#vacationTodayOverview':panel,'#vacationTodayList':list,'#vacationTodayDate':date}[selector]),createElement:node}});
+  vm.runInContext(extract('renderVacationToday'),ctx);
+  ctx.renderVacationToday('2026-12-21');
+  assert.equal(year,2026);assert.equal(panel.hidden,false);assert.equal(list.children[0].children[0].textContent,'Test Osoba');
+  ctx.owner=false;ctx.renderVacationToday('2026-12-21');
+  assert.equal(panel.hidden,true);assert.equal(list.children.length,0);assert.equal(date.textContent,'');
+  ctx.owner=true;ctx.loadVacationData.access={userId:'other'};ctx.renderVacationToday('2026-12-21');
+  assert.doesNotMatch(JSON.stringify(list.children),/Test Osoba/);
+});
