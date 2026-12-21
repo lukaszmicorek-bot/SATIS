@@ -5234,20 +5234,22 @@ function stockAuditSerialHistoryTitle(record, source = "stock") {
 function renderDialogStockAudit(record, source = "stock") {
   const badge = document.querySelector(source === "demo" ? "#demoStockAuditBadge" : "#dialogStockAuditBadge");
   if (!badge) return;
-  badge.hidden = !record?.id;
-  badge.textContent = "";
+  badge.hidden = true;
+  badge.replaceChildren();
   delete badge.dataset.stockAuditTooltip;
   delete badge.dataset.auditTone;
-  if (badge.hidden) return;
+  if (!record?.id) return;
   const latest = stockAuditSerialHistory(record, source)[0];
-  if (!latest) {
-    badge.hidden = true;
-    return;
-  }
-  const date = formatDate(latest.checkedAt) || "brak daty";
+  if (!latest) return;
+  const checkedDate = isoDateForSave(latest.checkedAt);
+  const date = checkedDate ? displayDateForInput(checkedDate) : "brak daty";
   const result = latest.present ? "Na stanie" : "Brak";
   badge.dataset.auditTone = latest.present ? "present" : "missing";
-  badge.textContent = `Remanent: ${date} · ${result}`;
+  const dateLabel = document.createElement(checkedDate ? "time" : "span");
+  dateLabel.className = "stock-audit-dialog-date";
+  if (checkedDate) dateLabel.dateTime = checkedDate;
+  dateLabel.textContent = date;
+  badge.append("Remanent:", dateLabel, `· ${result}`);
   badge.dataset.stockAuditTooltip = ["Ostatni zapisany remanent", `Data: ${date}`, `Wynik: ${result}`,
     `Sprawdzał(a): ${latest.checkedBy || "brak danych"}`, latest.location && `Miejsce: ${latest.location}`,
     latest.workstation && `Stanowisko: ${latest.workstation}`, latest.savedAt && `Zapisano: ${formatAuditDateTime(latest.savedAt)}`
@@ -5256,6 +5258,7 @@ function renderDialogStockAudit(record, source = "stock") {
     attachTableHoverTooltip(badge, "stockAuditTooltip");
     badge.dataset.auditTooltipBound = "1";
   }
+  badge.hidden = false;
 }
 
 function repairModelWarrantyTooltip(record) {
