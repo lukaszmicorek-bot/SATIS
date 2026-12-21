@@ -492,6 +492,12 @@ html { scrollbar-gutter: stable; }
   font-weight: 950;
 }
 
+.current-date-calendar-grid .vacation-day:not(.today):not(.holiday):not(.weekend) {
+  color: #65487b;
+  background: #f0e9f6;
+  font-weight: 750;
+}
+
 .current-date-event-markers {
   position: absolute;
   right: 3px;

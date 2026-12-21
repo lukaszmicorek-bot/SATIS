@@ -175,3 +175,33 @@ test('Header calendar can browse complete months across year boundaries', () => 
   assert.match(extract('setupCurrentDateWidget'), /currentDateViewedMonth = ""/);
   assert.match(css, /\.current-date-calendar-navigation\s*\{/);
 });
+
+test('approved absences cover every day in the calendar and ongoing leave appears today without flooding the event list', () => {
+  const context = vm.createContext({
+    isoDateFromParts: (year, month, day) => `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
+    addDaysToIsoDate: (iso, days) => {const date = new Date(`${iso}T12:00:00Z`);date.setUTCDate(date.getUTCDate()+days);return date.toISOString().slice(0,10);},
+    isoDateForSave: value=>String(value||'').slice(0,10),documentLocationKey:()=>'',formatDate:value=>value,
+    normalizePricingLoanHistory:entries=>entries,pricingLoanHistory:[],demoRecords:[],demoDerived:new Map(),clientsModule:null,
+    canViewPrivateModules:()=>false,vacationMyEmployeeId:()=>'',vacationTypeUsesHours:type=>type==='NADGODZINY',
+    vacationEmployees:[{id:'one',workstation:'P50'},{id:'two',workstation:'P63'}],
+    vacationRequests:[
+      {id:'active',employeeId:'one',employeeName:'Osoba Testowa',status:'ZATWIERDZONY',type:'WYPOCZYNKOWY',dateFrom:'2026-12-18',dateTo:'2026-12-23'},
+      {id:'across',employeeId:'two',employeeName:'Druga Osoba',status:'ZATWIERDZONY',type:'WYPOCZYNKOWY',dateFrom:'2026-11-29',dateTo:'2026-12-04'},
+      {id:'pending',employeeId:'one',employeeName:'Oczekująca',status:'OCZEKUJE',dateFrom:'2026-12-21',dateTo:'2026-12-27'},
+      {id:'rejected',employeeId:'one',employeeName:'Odrzucona',status:'ODRZUCONY',dateFrom:'2026-12-21',dateTo:'2026-12-27'},
+      {id:'owner',employeeId:'one',employeeName:'Prywatna',status:'ZATWIERDZONY',ownerLeave:true,dateFrom:'2026-12-21',dateTo:'2026-12-27'}
+    ]
+  });
+  for (const name of ['currentDateLocationKey','currentDateUpcomingEvents','filterCurrentDateEvents']) vm.runInContext(extract(name),context);
+  const events=context.currentDateUpcomingEvents(new Date(2026,11,1),30,new Date(2026,11,21));
+  const p50=context.filterCurrentDateEvents(events,'P50');
+  assert.deepEqual([...p50.keys()],['2026-12-18','2026-12-19','2026-12-20','2026-12-21','2026-12-22','2026-12-23']);
+  assert.ok([...p50.values()].flat().every(event=>event.vacationDay));
+  assert.equal(p50.get('2026-12-21')[0].label,'Trwa urlop');
+  assert.match(p50.get('2026-12-21')[0].detail,/2026-12-18 – 2026-12-23/);
+  assert.deepEqual([...p50].filter(([,entries])=>entries.some(event=>!event.calendarOnly)).map(([day])=>day),['2026-12-18','2026-12-21','2026-12-23']);
+  assert.deepEqual([...context.filterCurrentDateEvents(events,'P63').keys()],['2026-12-01','2026-12-02','2026-12-03','2026-12-04']);
+  assert.equal(events.get('2026-12-01')[0].calendarOnly,false);
+  assert.match(extract('createCurrentDateCalendar'), /item\.classList\.toggle\("vacation-day"/);
+  assert.match(extract('createCurrentDateCalendar'), /events\.filter\(event => !event\.calendarOnly\)/);
+});

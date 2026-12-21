@@ -29951,12 +29951,12 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
   const referenceDay = isoDateFromParts(referenceDate.getFullYear(), referenceDate.getMonth() + 1, referenceDate.getDate());
   const events = new Map();
   const employeeWorkstations = new Map(vacationEmployees.map((employee) => [employee.id, employee.workstation]));
-  const add = (eventDate, kind, label, summary, detail, uniqueKey, location = "") => {
+  const add = (eventDate, kind, label, summary, detail, uniqueKey, location = "", metadata = {}) => {
     const isoDate = isoDateForSave(eventDate);
     if (!isoDate || isoDate < start || isoDate > end) return;
     if (!events.has(isoDate)) events.set(isoDate, new Map());
     const key = `${kind}:${uniqueKey || `${label}:${summary}:${detail}`}`;
-    if (!events.get(isoDate).has(key)) events.get(isoDate).set(key, { kind, label, summary, detail, location: currentDateLocationKey(location) });
+    if (!events.get(isoDate).has(key)) events.get(isoDate).set(key, { kind, label, summary, detail, location: currentDateLocationKey(location), ...metadata });
   };
 
   normalizePricingLoanHistory(pricingLoanHistory).forEach(entry => {
@@ -30000,7 +30000,7 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
     });
   });
   vacationRequests.forEach(request => {
-    if (request.status !== "ZATWIERDZONY") return;
+    if (request.status !== "ZATWIERDZONY" || (request.ownerLeave && !canViewPrivateModules())) return;
     const employee = request.employeeName || "brak osoby";
     const firstName = String(employee).trim().split(/\s+/u)[0] || employee;
     const workstation = employeeWorkstations.get(request.employeeId) || "";
@@ -30020,15 +30020,22 @@ function currentDateUpcomingEvents(date = new Date(), rangeDays = 45, referenceD
       );
       return;
     }
-    if (dateFrom < start && dateTo >= start) {
-      add(start, "vacation", training ? "Trwa szkolenie" : "Trwa urlop", firstName, `${employee}\n${formatDate(dateFrom)} - ${formatDate(dateTo)}`, `${request.id}:ongoing`, workstation);
+    if (!dateFrom || !dateTo || dateTo < dateFrom || dateTo < start || dateFrom > end) return;
+    const first = dateFrom < start ? start : dateFrom;
+    const last = dateTo > end ? end : dateTo;
+    const detail = dateFrom === dateTo ? employee : `${employee}\n${formatDate(dateFrom)} – ${formatDate(dateTo)}`;
+    for (let day = first; day && day <= last; day = addDaysToIsoDate(day, 1)) {
+      const isStart = day === dateFrom;
+      const isEnd = day === dateTo;
+      const label = isStart && isEnd ? (training ? "Szkolenie" : "Urlop w dniu")
+        : isStart ? (training ? "Początek szkolenia" : "Początek urlopu")
+          : isEnd ? (training ? "Koniec szkolenia" : "Koniec urlopu")
+            : (training ? "Trwa szkolenie" : "Trwa urlop");
+      add(day, "vacation", label, firstName, detail, request.id, workstation, {
+        vacationDay: true,
+        calendarOnly: !isStart && !isEnd && day !== first && day !== referenceDay
+      });
     }
-    if (dateFrom && dateFrom === dateTo) {
-      add(dateFrom, "vacation", training ? "Szkolenie" : "Urlop w dniu", firstName, employee, `${request.id}:day`, workstation);
-      return;
-    }
-    add(dateFrom, "vacation", training ? "Początek szkolenia" : "Początek urlopu", firstName, employee, `${request.id}:from`, workstation);
-    add(dateTo, "vacation", training ? "Koniec szkolenia" : "Koniec urlopu", firstName, employee, `${request.id}:to`, workstation);
   });
 
   if (canViewPrivateModules()) {
@@ -30190,6 +30197,7 @@ function createCurrentDateCalendar(date = new Date()) {
     }
     if (dayEvents.length) {
       item.classList.add("has-events");
+      item.classList.toggle("vacation-day", dayEvents.some(event => event.vacationDay));
       const markerKinds = [...new Set(dayEvents.map(event => event.kind))].filter(kind => kind !== "demo-manufacturer").slice(0, 4);
       if (markerKinds.length) {
         const markers = document.createElement("span");
@@ -30227,7 +30235,7 @@ function createCurrentDateCalendar(date = new Date()) {
   const nextEvents = [...upcomingEvents]
     .flatMap(([isoDate, events]) => {
       const grouped = new Map();
-      events.forEach(event => {
+      events.filter(event => !event.calendarOnly).forEach(event => {
         const groupKey = `${event.label}:${event.summary}:${event.location}`;
         const current = grouped.get(groupKey) || { ...event, count: 0, details: new Set() };
         current.count += 1;
