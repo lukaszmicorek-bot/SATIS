@@ -4,6 +4,54 @@ const fs = require('node:fs');
 const audit = require('../stock-audit.js');
 const vm = require('node:vm');
 
+test('edit dialogs show the latest completed inventory result for the correct device and clear it for new records', () => {
+  const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
+  const extract = name => { const start = source.indexOf(`function ${name}(`); const tail = source.slice(start); return tail.slice(0,tail.slice(1).search(/\n(?:async )?function /)+1); };
+  const stockBadge={dataset:{},hidden:true}, demoBadge={dataset:{},hidden:true};
+  const ctx=vm.createContext({document:{querySelector:selector=>selector==='#dialogStockAuditBadge'?stockBadge:demoBadge},
+    normalizeStockAuditHistory:history=>history,serialDuplicateKey:value=>String(value||'').toUpperCase(),formatDate:value=>value,formatAuditDateTime:value=>value,
+    attachTableHoverTooltip:(badge,key)=>{badge.attached=key;},
+    stockAudit:{checkedAt:'2026-12-21',checkedItems:['a'],history:[
+      {checkedAt:'2026-12-18',checkedBy:'Osoba Testowa',savedAt:'2026-12-18T12:00:00Z',workstation:'P50',items:[
+        {id:'other',source:'stock',serialNumber:'ABC',present:true,location:'T12'},
+        {id:'a',source:'stock',serialNumber:'ABC',present:false,location:'P63'},
+        {id:'demo:d',source:'demo',serialNumber:'ABC',present:true,location:'P50'}]},
+      {checkedAt:'2026-11-18',checkedBy:'Wcześniejszy',items:[{id:'a',source:'stock',serialNumber:'ABC',present:true}]}]}});
+  for(const name of ['stockAuditSerialHistory','renderDialogStockAudit']) vm.runInContext(extract(name),ctx);
+  ctx.renderDialogStockAudit({id:'a',serialNumber:'ABC'});
+  assert.equal(stockBadge.hidden,false);assert.equal(stockBadge.dataset.auditTone,'missing');
+  assert.equal(stockBadge.textContent,'Remanent: 2026-12-18 · Brak');
+  assert.match(stockBadge.dataset.stockAuditTooltip,/Sprawdzał\(a\): Osoba Testowa/);
+  assert.match(stockBadge.dataset.stockAuditTooltip,/Miejsce: P63/);
+  assert.doesNotMatch(stockBadge.dataset.stockAuditTooltip,/2026-12-21|Wcześniejszy/);
+  ctx.renderDialogStockAudit({id:'d',serialNumber:'ABC'},'demo');
+  assert.equal(demoBadge.dataset.auditTone,'present');
+  assert.equal(demoBadge.attached,'stockAuditTooltip');
+  ctx.renderDialogStockAudit(null,'demo');
+  assert.equal(demoBadge.hidden,true);assert.equal(demoBadge.dataset.stockAuditTooltip,undefined);
+  ctx.stockAudit.history = ctx.stockAudit.history.slice(0,1);
+  ctx.renderDialogStockAudit({id:'unrelated',serialNumber:'ABC'});
+  assert.equal(stockBadge.hidden,true,'do not attribute an ambiguous serial match to another record');
+  assert.match(extract('openDialog'),/renderDialogStockAudit\(record\)/);
+  assert.match(extract('openDemoDialog'),/renderDialogStockAudit\(record, "demo"\)/);
+  assert.match(extract('showTableHoverTooltip'),/anchor\.closest\?\.\("dialog\[open\]"\)/);
+});
+
+test('opening an edit dialog checks only inventory log IDs and reloads history only when changed', async () => {
+  const source=fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
+  const start=source.indexOf('async function checkDialogStockAuditHistory(');
+  const end=source.indexOf('\nasync function persistStockAuditHistoryEntry(',start);
+  let rows=[{id:'one'}],loads=0,queries=0;
+  const query={select(field){assert.equal(field,'id');queries++;return this;},eq(){return this;},in(){return this;},order(){return this;},limit(){return this;},abortSignal(){return Promise.resolve({data:rows});}};
+  const ctx=vm.createContext({currentSupabaseUser:{id:'test'},hasSupabaseConfig:true,AbortController,window:{setTimeout:()=>0,clearTimeout(){}},
+    SUPABASE_AUDIT_TABLE:'audit',MAX_STOCK_AUDIT_HISTORY:60,stockAudit:{history:[{id:'one'}]},supabaseClient:{from:()=>query},loadStockAuditHistory:async()=>{loads++},console});
+  vm.runInContext(source.slice(start,end),ctx);
+  await ctx.checkDialogStockAuditHistory();assert.equal(loads,0);
+  await ctx.checkDialogStockAuditHistory();assert.equal(queries,1);
+  ctx.checkDialogStockAuditHistory.checkedAt=0;rows=[{id:'two'},{id:'one'}];
+  await ctx.checkDialogStockAuditHistory();assert.equal(loads,1);assert.equal(queries,2);
+});
+
 test('stock donut uses current location counts, handles empty and single-location stock', () => {
   const source = fs.readFileSync(require('node:path').join(__dirname, '../app.js'), 'utf8');
   const start = source.indexOf('function stockLocationChartData(');

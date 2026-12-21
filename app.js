@@ -3359,10 +3359,42 @@ async function loadStockAuditHistory() {
     }
     stockAuditCheckedIndex = new Set(stockAudit.checkedItems || []);
     stockAuditItemIndex = new Set((stockAudit.items || []).map((item) => item.id));
+    checkDialogStockAuditHistory.user = authUser;
+    checkDialogStockAuditHistory.checkedAt = Date.now();
+    if (recordDialog.open) renderDialogStockAudit(currentDeviceRecordFromDialog());
+    if (demoDialog.open) renderDialogStockAudit(currentDemoRecordFromDialog(), "demo");
     return history;
   } catch (error) {
     console.warn("Nie udało się pobrać historii remanentów:", error?.message || error);
     return stockAudit.history || [];
+  }
+}
+
+async function checkDialogStockAuditHistory() {
+  const user = currentSupabaseUser;
+  if (!hasSupabaseConfig || !user) return;
+  const state = checkDialogStockAuditHistory;
+  if (state.pending === user || (state.user === user && Date.now() - state.checkedAt < 60000)) return;
+  state.pending = user;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), 8000);
+  try {
+    const { data, error } = await supabaseClient.from(SUPABASE_AUDIT_TABLE).select("id")
+      .eq("notebook", "stock").eq("record_id", "stock-audit")
+      .in("action", ["audit", "inventory"]).order("created_at", { ascending: false })
+      .limit(MAX_STOCK_AUDIT_HISTORY).abortSignal(controller.signal);
+    if (error || currentSupabaseUser !== user || !Array.isArray(data)) return;
+    const known = new Set((stockAudit.history || []).map(entry => String(entry.auditLogId || entry.id)));
+    if (data.length !== known.size || data.some(entry => !known.has(String(entry.id)))) await loadStockAuditHistory();
+    if (currentSupabaseUser === user) {
+      state.user = user;
+      state.checkedAt = Date.now();
+    }
+  } catch (error) {
+    console.warn("Nie udało się sprawdzić aktualności remanentu:", error?.message || error);
+  } finally {
+    window.clearTimeout(timer);
+    if (state.pending === user) state.pending = null;
   }
 }
 
@@ -5172,16 +5204,15 @@ function stockAuditSerialHistory(record, source = "stock") {
   if (!recordId && !serialKey) return [];
 
   return normalizeStockAuditHistory(stockAudit.history).flatMap((entry) => {
-    const item = entry.items.find((candidate) => (
-      candidate.source === normalizedSource && (
-        (recordId && candidate.id === recordId) ||
-        (serialKey && serialDuplicateKey(candidate.serialNumber) === serialKey)
-      )
-    ));
+    const byId = recordId && entry.items.find(candidate => candidate.source === normalizedSource && candidate.id === recordId);
+    const bySerial = !byId && serialKey ? entry.items.filter(candidate => candidate.source === normalizedSource && serialDuplicateKey(candidate.serialNumber) === serialKey) : [];
+    const item = byId || (bySerial.length === 1 ? bySerial[0] : null);
     return item ? [{
       checkedAt: entry.checkedAt,
       checkedBy: entry.checkedBy,
       workstation: entry.workstation,
+      savedAt: entry.savedAt,
+      location: item.location,
       present: item.present
     }] : [];
   });
@@ -5198,6 +5229,33 @@ function stockAuditSerialHistoryTitle(record, source = "stock") {
   ].filter(Boolean).join(" · "));
   if (history.length > visibleHistory.length) visibleHistory.push(`+ ${history.length - visibleHistory.length} wcześniejszych`);
   return `Historia remanentu:\n${visibleHistory.join("\n")}`;
+}
+
+function renderDialogStockAudit(record, source = "stock") {
+  const badge = document.querySelector(source === "demo" ? "#demoStockAuditBadge" : "#dialogStockAuditBadge");
+  if (!badge) return;
+  badge.hidden = !record?.id;
+  badge.textContent = "";
+  delete badge.dataset.stockAuditTooltip;
+  delete badge.dataset.auditTone;
+  if (badge.hidden) return;
+  const latest = stockAuditSerialHistory(record, source)[0];
+  if (!latest) {
+    badge.hidden = true;
+    return;
+  }
+  const date = formatDate(latest.checkedAt) || "brak daty";
+  const result = latest.present ? "Na stanie" : "Brak";
+  badge.dataset.auditTone = latest.present ? "present" : "missing";
+  badge.textContent = `Remanent: ${date} · ${result}`;
+  badge.dataset.stockAuditTooltip = ["Ostatni zapisany remanent", `Data: ${date}`, `Wynik: ${result}`,
+    `Sprawdzał(a): ${latest.checkedBy || "brak danych"}`, latest.location && `Miejsce: ${latest.location}`,
+    latest.workstation && `Stanowisko: ${latest.workstation}`, latest.savedAt && `Zapisano: ${formatAuditDateTime(latest.savedAt)}`
+  ].filter(Boolean).join("\n");
+  if (!badge.dataset.auditTooltipBound) {
+    attachTableHoverTooltip(badge, "stockAuditTooltip");
+    badge.dataset.auditTooltipBound = "1";
+  }
 }
 
 function repairModelWarrantyTooltip(record) {
@@ -5371,12 +5429,28 @@ function showTableHoverTooltip(anchor, dataKey) {
   const text = String(anchor?.dataset?.[dataKey] || "").trim();
   if (!anchor || !text) return;
   const tooltip = tableHoverTooltipElement();
+  const stockAuditTooltip = dataKey === "stockAuditTooltip";
+  if (stockAuditTooltip || tooltip.parentElement?.matches?.("dialog")) {
+    const host = anchor.closest?.("dialog[open]") || document.body;
+    if (host && tooltip.parentElement !== host) host.append(tooltip);
+  }
   const phoneInfo = anchor.customerPhoneDetails;
   const calendarTooltip = dataKey === "currentDateTooltip";
   const customerTooltip = dataKey === "customerTooltip" || dataKey === "customerPhoneTooltip" || dataKey === "serialTooltip" || dataKey === "demoRelationTooltip";
   tooltip.classList.toggle("calendar-event-tooltip", calendarTooltip);
   tooltip.classList.toggle("customer-detail-tooltip", customerTooltip);
-  if (calendarTooltip) {
+  tooltip.classList.toggle("stock-audit-dialog-tooltip", stockAuditTooltip);
+  if (stockAuditTooltip) {
+    const [title, ...lines] = text.split("\n");
+    const heading = document.createElement("strong");
+    heading.className = "calendar-event-tooltip-heading";
+    heading.textContent = title;
+    tooltip.replaceChildren(heading, ...lines.map(line => {
+      const detail = document.createElement("div");
+      detail.textContent = line;
+      return detail;
+    }));
+  } else if (calendarTooltip) {
     const lines = text.split("\n");
     const heading = document.createElement("strong");
     heading.className = "calendar-event-tooltip-heading";
@@ -27635,12 +27709,14 @@ function openDialog(record = null) {
   syncDeviceEzwmForType();
   updateDocumentLocationAccent(document.querySelector("#location"));
   syncDeviceDialogHeaderMeta();
+  renderDialogStockAudit(record);
   renderDeviceLoanSaleNotice();
   renderDeviceModelQuickSuggestions(document.querySelector("#deviceName")?.value || "");
   updateDateInputsTodayState(recordForm);
   renderQualityHints("devices");
   renderAuditTrail("devices", record?.id || "");
   recordDialog.showModal();
+  if (record?.id) void checkDialogStockAuditHistory();
 }
 
 function repairStatusDisplayLabel(value) {
@@ -28074,7 +28150,9 @@ function openDemoDialog(record = null) {
   renderDemoCurrentAttachments();
   renderDemoLoanHistory(record);
   renderAuditTrail("demo", record?.id || "");
+  renderDialogStockAudit(record, "demo");
   demoDialog.showModal();
+  if (record?.id) void checkDialogStockAuditHistory();
 }
 
 function demoDialogTitleForRecord(record) {
@@ -31948,7 +32026,17 @@ document.querySelector("#cancelRepairBtn").addEventListener("click", closeRepair
 document.querySelector("#closeDemoDialogBtn").addEventListener("click", closeDemoDialog);
 document.querySelector("#cancelDemoBtn").addEventListener("click", closeDemoDialog);
 closePricingHistoryPreviewBtn?.addEventListener("click", () => pricingHistoryPreviewDialog?.close());
-[recordDialog, repairDialog, demoDialog].forEach((dialog) => dialog.addEventListener("close", closeDatePicker));
+[recordDialog, repairDialog, demoDialog].forEach((dialog) => dialog.addEventListener("close", () => {
+  closeDatePicker();
+  hideTableHoverTooltip();
+  if (dialog === recordDialog) renderDialogStockAudit(null);
+  if (dialog === demoDialog) renderDialogStockAudit(null, "demo");
+  const tooltip = dialog.querySelector("#tableHoverTooltip");
+  if (tooltip) {
+    tooltip.replaceChildren();
+    document.body.append(tooltip);
+  }
+}));
 deleteBtn.addEventListener("click", deleteCurrentRecord);
 duplicateRecordBtn.addEventListener("click", duplicateCurrentDeviceRecord);
 moveToDemoBtn.addEventListener("click", moveCurrentDeviceRecordToDemo);

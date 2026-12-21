@@ -10475,6 +10475,21 @@ tbody tr.device-sold-row:hover {
   background: #f4f0f8;
 }
 
+.stock-audit-dialog-badge[data-audit-tone="present"] {
+  border-color: #b7d4c3;
+  color: #306f4c;
+  background: #edf7f0;
+}
+
+.stock-audit-dialog-badge[data-audit-tone="missing"] {
+  border-color: #e4b7bf;
+  color: #9a3e50;
+  background: #fff0f3;
+}
+
+.stock-audit-dialog-badge { cursor: help; }
+.stock-audit-dialog-badge[hidden] { display: none; }
+
 .repair-status-badge[data-status-tone="PRZYJĘTE"] {
   border-color: #d4dfe6;
   color: #465f70;
@@ -10679,6 +10694,17 @@ tbody tr.device-sold-row:hover {
 
 .table-hover-tooltip[hidden] {
   display: none;
+}
+
+.table-hover-tooltip.stock-audit-dialog-tooltip {
+  width: min(320px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-left: 3px solid #007f80;
+  color: #20343b;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .table-hover-tooltip.calendar-event-tooltip,
