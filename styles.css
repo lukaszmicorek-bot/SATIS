@@ -10493,7 +10493,7 @@ tbody tr.device-sold-row:hover {
   cursor: help;
 }
 .stock-audit-dialog-date {
-  color: #23464d;
+  color: inherit;
   font-size: 0.75rem;
   font-weight: 850;
   font-variant-numeric: tabular-nums;

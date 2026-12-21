@@ -5236,6 +5236,7 @@ function renderDialogStockAudit(record, source = "stock") {
   if (!badge) return;
   badge.hidden = true;
   badge.replaceChildren();
+  badge.removeAttribute("aria-label");
   delete badge.dataset.stockAuditTooltip;
   delete badge.dataset.auditTone;
   if (!record?.id) return;
@@ -5249,7 +5250,8 @@ function renderDialogStockAudit(record, source = "stock") {
   dateLabel.className = "stock-audit-dialog-date";
   if (checkedDate) dateLabel.dateTime = checkedDate;
   dateLabel.textContent = date;
-  badge.append("Remanent:", dateLabel, `· ${result}`);
+  badge.append(dateLabel);
+  badge.setAttribute("aria-label", `Ostatni remanent: ${date}, ${result}`);
   badge.dataset.stockAuditTooltip = ["Ostatni zapisany remanent", `Data: ${date}`, `Wynik: ${result}`,
     `Sprawdzał(a): ${latest.checkedBy || "brak danych"}`, latest.location && `Miejsce: ${latest.location}`,
     latest.workstation && `Stanowisko: ${latest.workstation}`, latest.savedAt && `Zapisano: ${formatAuditDateTime(latest.savedAt)}`
