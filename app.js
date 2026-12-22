@@ -16282,7 +16282,7 @@ async function addPricingPcprItem(event) {
 }
 
 async function togglePricingPcprOutcome(id, field, checked) {
-  if (!canManagePricingPcprList() || !["devicePurchased", "patientTransfer"].includes(field)) return;
+  if (!canManagePricingPcprList() || field !== "devicePurchased") return;
   const pending = togglePricingPcprOutcome.pending ||= new Set();
   if (pending.has(id) || (pcprForm?.dataset.saving === "1" && activePricingPcprEditId === id)) {
     renderPricingPcprList();
@@ -16367,7 +16367,7 @@ function pricingPcprListCountLabel(count) {
 function createPricingPcprItem(entry) {
   const item = document.createElement("article");
   item.className = "pcpr-item";
-  if (entry.devicePurchased && entry.patientTransfer) item.classList.add("done");
+  if (entry.devicePurchased) item.classList.add("done");
   if (entry.ear) item.dataset.ear = entry.ear;
   item.dataset.officeTone = pricingPcprOfficeTone(entry.office);
 
@@ -16434,20 +16434,27 @@ function createPricingPcprItem(entry) {
   const outcomes = document.createElement("div");
   outcomes.className = "pcpr-item-outcomes";
   const savingOutcome = togglePricingPcprOutcome.pending?.has(entry.id);
-  for (const [field, caption] of [["devicePurchased", "Aparat zakupiony"], ["patientTransfer", "Przelew na konto pacjenta"]]) {
-    const label = document.createElement("label");
-    label.className = "pcpr-outcome";
-    label.dataset.outcome = field;
-    const checkbox = document.createElement("input");
-    checkbox.type = "checkbox";
-    checkbox.checked = Boolean(entry[field]);
-    checkbox.disabled = Boolean(savingOutcome) || !canManagePricingPcprList();
-    checkbox.addEventListener("change", () => togglePricingPcprOutcome(entry.id, field, checkbox.checked));
-    const captionNode = document.createElement("span");
-    captionNode.textContent = caption;
-    label.append(checkbox, captionNode);
-    outcomes.append(label);
-  }
+  const label = document.createElement("label");
+  label.className = "pcpr-outcome";
+  label.dataset.outcome = "devicePurchased";
+  const transferInfo = entry.patientTransfer ? "Odnotowano przelew" : "Brak potwierdzenia przelewu";
+  label.dataset.customerTooltip = `Przelew na konto pacjenta\n${transferInfo}`;
+  const checkbox = document.createElement("input");
+  checkbox.type = "checkbox";
+  checkbox.checked = Boolean(entry.devicePurchased);
+  checkbox.disabled = Boolean(savingOutcome) || !canManagePricingPcprList();
+  checkbox.setAttribute("aria-description", `Przelew na konto pacjenta: ${transferInfo}`);
+  checkbox.addEventListener("change", () => {
+    hideTableHoverTooltip();
+    togglePricingPcprOutcome(entry.id, "devicePurchased", checkbox.checked);
+  });
+  checkbox.addEventListener("focus", () => showTableHoverTooltip(label, "customerTooltip"));
+  checkbox.addEventListener("blur", hideTableHoverTooltip);
+  attachTableHoverTooltip(label, "customerTooltip");
+  const captionNode = document.createElement("span");
+  captionNode.textContent = "Aparat zakupiony";
+  label.append(checkbox, captionNode);
+  outcomes.append(label);
   if (entry.done && !(entry.devicePurchased || entry.patientTransfer)) {
     const legacy = document.createElement("small");
     legacy.textContent = "Wcześniejsze oznaczenie";

@@ -8800,16 +8800,6 @@ input.pcpr-done-input,
   border-color: #b7d6c3;
 }
 
-.pcpr-outcome[data-outcome="patientTransfer"] input {
-  accent-color: #327c98;
-}
-
-.pcpr-outcome[data-outcome="patientTransfer"]:has(input:checked) {
-  color: #28647c;
-  background: #edf5f8;
-  border-color: #bed6e0;
-}
-
 .pcpr-item-details,
 .pcpr-item-content small {
   display: block;

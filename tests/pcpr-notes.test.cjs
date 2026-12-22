@@ -72,7 +72,7 @@ test('copy to a different PCPR year persists a fresh unchecked entry and keeps t
   assert.equal(ctx.pcprYearFilter.value,'2027');
 });
 
-test('PCPR purchase and transfer are independent and legacy checks do not imply either', async () => {
+test('PCPR purchase is the only editable check and historical transfer information is preserved', async () => {
   const legacy = context.normalizePricingPcprItem({...input,id:'legacy',done:'1'});
   assert.equal(legacy.devicePurchased,'');
   assert.equal(legacy.patientTransfer,'');
@@ -86,14 +86,19 @@ test('PCPR purchase and transfer are independent and legacy checks do not imply 
   assert.equal(ctx.pricingPcprList[0].devicePurchased,'1');
   assert.equal(ctx.pricingPcprList[0].patientTransfer,'');
   await ctx.togglePricingPcprOutcome('legacy','patientTransfer',true);
+  assert.equal(ctx.pricingPcprList[0].patientTransfer,'');
+  ctx.pricingPcprList[0].patientTransfer = '1';
   assert.equal(ctx.pricingPcprList[0].devicePurchased,'1');
   assert.equal(ctx.pricingPcprList[0].patientTransfer,'1');
   await ctx.togglePricingPcprOutcome('legacy','devicePurchased',false);
   assert.equal(ctx.pricingPcprList[0].devicePurchased,'');
   assert.equal(ctx.pricingPcprList[0].patientTransfer,'1');
-  assert.equal(context.normalizePricingPcprItem(JSON.parse(JSON.stringify(writes[2]))).patientTransfer,'1');
+  assert.equal(context.normalizePricingPcprItem(JSON.parse(JSON.stringify(writes[1]))).patientTransfer,'1');
   assert.match(extract('currentPricingPcprItemSnapshot'), /devicePurchased: existingEntry\?\.devicePurchased/);
   assert.match(extract('currentPricingPcprItemSnapshot'), /patientTransfer: existingEntry\?\.patientTransfer/);
   assert.match(render, /Aparat zakupiony/);
   assert.match(render, /Przelew na konto pacjenta/);
+  assert.match(render, /label\.dataset\.customerTooltip = `Przelew na konto pacjenta/);
+  assert.match(render, /if \(entry\.devicePurchased\) item\.classList\.add\("done"\)/);
+  assert.equal((render.match(/checkbox\.type = "checkbox"/g) || []).length, 1);
 });
