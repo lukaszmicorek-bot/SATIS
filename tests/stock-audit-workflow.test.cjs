@@ -40,6 +40,10 @@ test('edit dialogs show the latest completed inventory result for the correct de
   assert.match(extract('openDialog'),/renderDialogStockAudit\(record\)/);
   assert.match(extract('openDemoDialog'),/renderDialogStockAudit\(record, "demo"\)/);
   assert.match(extract('showTableHoverTooltip'),/anchor\.closest\?\.\("dialog\[open\]"\)/);
+  const css = fs.readFileSync(require('node:path').join(__dirname, '../styles.css'), 'utf8');
+  assert.match(css,/\.stock-audit-dialog-badge::before\s*\{[^}]*border-radius: 50%;[^}]*background: var\(--audit-dot-color/);
+  assert.match(css,/\.stock-audit-dialog-badge\[data-audit-tone="present"\]\s*\{[^}]*--audit-dot-color: #4d9d70/);
+  assert.match(css,/\.stock-audit-dialog-badge\[data-audit-tone="missing"\]\s*\{[^}]*--audit-dot-color: #c76a7a/);
 });
 
 test('opening an edit dialog checks only inventory log IDs and reloads history only when changed', async () => {

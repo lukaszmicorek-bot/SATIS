@@ -10476,21 +10476,29 @@ tbody tr.device-sold-row:hover {
 }
 
 .stock-audit-dialog-badge[data-audit-tone="present"] {
-  border-color: #b7d4c3;
-  color: #306f4c;
-  background: #edf7f0;
+  --audit-dot-color: #4d9d70;
 }
 
 .stock-audit-dialog-badge[data-audit-tone="missing"] {
-  border-color: #e4b7bf;
-  color: #9a3e50;
-  background: #fff0f3;
+  --audit-dot-color: #c76a7a;
 }
 
 .stock-audit-dialog-badge {
   flex: 0 0 auto;
   gap: 5px;
+  padding: 2px 3px;
+  border-color: transparent;
+  color: #274b55;
+  background: transparent;
   cursor: help;
+}
+.stock-audit-dialog-badge::before {
+  content: "";
+  flex: 0 0 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--audit-dot-color, #87969b);
 }
 .stock-audit-dialog-date {
   color: inherit;
