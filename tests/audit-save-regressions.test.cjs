@@ -26,6 +26,7 @@ test('failed Serwis save preserves concurrent edits to another record',async()=>
  const old={id:'a',receivedDate:'2026-11-01',customerName:'Jan Testowy',serialNumber:'ABC'},other={id:'b',value:'old'},draft={...old,note:'new'};
  const ctx=vm.createContext({sensitiveStateGeneration:0,currentSupabaseUser:{id:'owner'},hasSupabaseConfig:true,repairRecords:[old,other],
  repairForm:{dataset:{}},saveRepairBtn:{disabled:false,textContent:'Zapisz'},document:{querySelector:sel=>({value:sel==='#repairId'?'a':''})},
+ confirmModelSerialLengths:()=>true,
  validatePersonalFormPhone:()=>true,repairFormRecord:()=>draft,validateRepairDateOrder:()=>true,confirmSerialNumberSave:()=>true,duplicateRepairRecord:()=>null,
  customerNameLookupKey:v=>v,repairSerialNumbers:r=>[r.serialNumber],confirmRepairWarrantySave:()=>true,auditSnapshot:r=>r,
  nextFrame:async()=>{},persistRepairRecord:()=>new Promise((_,r)=>{reject=r;}),rebuildAfterRepairChange(){},render(){},writeSensitiveStorage(){},alert(){},REPAIR_STORAGE_KEY:'test'});

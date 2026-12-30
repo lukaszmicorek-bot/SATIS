@@ -4813,30 +4813,58 @@ function typicalSerialLengths(profile) {
 
 const deviceSerialIndexes = new WeakMap();
 
-function deviceSerialWarning(serialNumber, deviceName, currentId) {
+function modelSerialEntries(row) {
+  if (row.orderItems?.length) return row.orderItems.flatMap((item, i) =>
+    (item.serialNumbers || []).map(number => ({ number, model: item.description, index: i })));
+  return [row.serialNumber, row.serialNumber2].map((number, index) => ({ number, model: row.deviceName, index }));
+}
+
+function deviceSerialWarning(serialNumber, deviceName, currentId, context = "devices") {
   const serial = compactSerialForLength(serialNumber);
   const key = compactQualityKey(deviceName);
   if (!serial || !key) return "";
-  let index = deviceSerialIndexes.get(records);
+  const numbers = new Set();
+  const sources = context === "devices" ? { devices: records } : { devices: records, demo: demoRecords, repairs: repairRecords };
+  for (const [source, rows] of Object.entries(sources)) {
+    let index = deviceSerialIndexes.get(rows);
   if (!index) {
     index = new Map();
-    for (const row of records) {
-      const model = compactQualityKey(row.deviceName);
-      const number = compactSerialForLength(row.serialNumber);
+    for (const row of rows) {
+      for (const entry of modelSerialEntries(row)) {
+      const model = compactQualityKey(entry.model);
+      const number = compactSerialForLength(entry.number);
       if (!model || number.length < 3) continue;
       if (!index.has(model)) index.set(model, []);
       index.get(model).push({ id: row.id, number });
+      }
     }
-    deviceSerialIndexes.set(records, index);
+    deviceSerialIndexes.set(rows, index);
   }
-  const numbers = new Set((index.get(key) || []).filter(row => !currentId || row.id !== currentId).map(row => row.number));
+    for (const row of index.get(key) || []) {
+      if (source !== context || !currentId || row.id !== currentId) numbers.add(row.number);
+    }
+  }
   if (numbers.size < 2) return "";
   const lengths = new Map();
   for (const number of numbers) lengths.set(number.length, (lengths.get(number.length) || 0) + 1);
   const common = [...lengths].filter(([, count]) => count >= 2 && count / numbers.size >= 0.6);
   if (!common.length || lengths.get(serial.length) >= 2) return "";
   const [expected, count] = common[0];
-  return `Numer seryjny ma ${serialLengthLabel(serial.length)}. Dla tego modelu ${count} z ${numbers.size} numerów w Bazie ma długość ${serialLengthLabel(expected)}. Sprawdź numer na opakowaniu.`;
+  return `Numer seryjny ma ${serialLengthLabel(serial.length)}. Dla tego modelu ${count} z ${numbers.size} numerów w historii ma długość ${serialLengthLabel(expected)}. Sprawdź numer na opakowaniu.`;
+}
+
+function confirmModelSerialLengths(context, data, previous) {
+  const old = previous ? modelSerialEntries(previous) : [];
+  for (const { number, model, index } of modelSerialEntries(data)) {
+    if (!number || old.some(entry => entry.model === model && entry.number === number)) continue;
+    const warning = deviceSerialWarning(number, model, previous?.id, context);
+    if (!warning || confirm(`${model} · ${number}\n${warning}\n\nZapisać mimo różnicy?`)) continue;
+    const input = data.orderItems?.length ? document.querySelectorAll("#repairOrderItemsPanel [data-order-serials]")[index]
+      : document.getElementById(context === "demo" ? "demoSerialNumber" : index ? "repairSerialNumber2" : "repairSerialNumber");
+    input?.focus();
+    return false;
+  }
+  return true;
 }
 
 function serialQualitySuggestion(serialNumber, deviceName) {
@@ -4928,7 +4956,7 @@ function qualityHintConfig(context) {
   return null;
 }
 
-function collectQualityHints(config) {
+function collectQualityHints(config, context) {
   const hints = [];
   config.fields.forEach((field) => {
     const input = document.querySelector(field.selector);
@@ -4941,7 +4969,7 @@ function collectQualityHints(config) {
     if (field.kind === "person") suggestion = personQualitySuggestion(value);
     if (field.kind === "serial") {
       const modelValue = document.querySelector(field.modelSelector)?.value || "";
-      const message = context === "devices" && deviceSerialWarning(value, modelValue, config.currentId);
+      const message = deviceSerialWarning(value, modelValue, config.currentId, context);
       suggestion = message ? { message } : serialQualitySuggestion(value, modelValue);
     }
     if (!suggestion) return;
@@ -4961,7 +4989,7 @@ function renderQualityHints(context) {
   const config = qualityHintConfig(context);
   if (!config?.container) return;
   clearQualityHintInputs(config.form);
-  const hints = collectQualityHints(config).slice(0, 4);
+  const hints = collectQualityHints(config, context).slice(0, 4);
   config.container.hidden = !hints.length;
   if (!hints.length) {
     config.container.replaceChildren();
@@ -29542,6 +29570,7 @@ async function saveRepairFormRecord(event) {
   if (!confirmSerialNumberSave(data.serialNumber, "repairs", id)) return;
   const existingDuplicate = duplicateRepairRecord(data, id);
   const previousIdentity = repairRecords.find((record) => record.id === id);
+  if (!confirmModelSerialLengths("repairs", data, previousIdentity)) return;
   if (existingDuplicate && JSON.stringify(repairDuplicateKeys(previousIdentity)) !== JSON.stringify(repairDuplicateKeys(data))) {
     alert(repairDuplicateMessage(existingDuplicate));
     return;
@@ -29658,6 +29687,7 @@ async function saveDemoFormRecord(event) {
   if (!confirmSerialNumberSave(data.serialNumber, "demo", id)) return;
   const previousDemoRecords = demoRecords;
   const existingRecord = id ? demoRecords.find((record) => record.id === id) : null;
+  if (!confirmModelSerialLengths("demo", data, existingRecord)) return;
   const previousDemoRecord = auditSnapshot(existingRecord);
   const previousAttachmentPaths = demoAttachmentPaths(existingRecord);
   saveDemoBtn.disabled = true;
