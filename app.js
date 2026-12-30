@@ -4811,6 +4811,34 @@ function typicalSerialLengths(profile) {
     .sort((left, right) => left - right);
 }
 
+const deviceSerialIndexes = new WeakMap();
+
+function deviceSerialWarning(serialNumber, deviceName, currentId) {
+  const serial = compactSerialForLength(serialNumber);
+  const key = compactQualityKey(deviceName);
+  if (!serial || !key) return "";
+  let index = deviceSerialIndexes.get(records);
+  if (!index) {
+    index = new Map();
+    for (const row of records) {
+      const model = compactQualityKey(row.deviceName);
+      const number = compactSerialForLength(row.serialNumber);
+      if (!model || number.length < 3) continue;
+      if (!index.has(model)) index.set(model, []);
+      index.get(model).push({ id: row.id, number });
+    }
+    deviceSerialIndexes.set(records, index);
+  }
+  const numbers = new Set((index.get(key) || []).filter(row => !currentId || row.id !== currentId).map(row => row.number));
+  if (numbers.size < 2) return "";
+  const lengths = new Map();
+  for (const number of numbers) lengths.set(number.length, (lengths.get(number.length) || 0) + 1);
+  const common = [...lengths].filter(([, count]) => count >= 2 && count / numbers.size >= 0.6);
+  if (!common.length || lengths.get(serial.length) >= 2) return "";
+  const [expected, count] = common[0];
+  return `Numer seryjny ma ${serialLengthLabel(serial.length)}. Dla tego modelu ${count} z ${numbers.size} numerów w Bazie ma długość ${serialLengthLabel(expected)}. Sprawdź numer na opakowaniu.`;
+}
+
 function serialQualitySuggestion(serialNumber, deviceName) {
   const serial = compactSerialForLength(serialNumber);
   if (serial.length < 4) return null;
@@ -4913,7 +4941,8 @@ function collectQualityHints(config) {
     if (field.kind === "person") suggestion = personQualitySuggestion(value);
     if (field.kind === "serial") {
       const modelValue = document.querySelector(field.modelSelector)?.value || "";
-      suggestion = serialQualitySuggestion(value, modelValue);
+      const message = context === "devices" && deviceSerialWarning(value, modelValue, config.currentId);
+      suggestion = message ? { message } : serialQualitySuggestion(value, modelValue);
     }
     if (!suggestion) return;
 
@@ -29396,6 +29425,13 @@ async function saveFormRecord(event) {
     return;
   }
   if (!confirmSerialNumberSave(data.serialNumber, "devices", id)) return;
+  if (!previous || previous.serialNumber !== data.serialNumber || previous.deviceName !== data.deviceName) {
+    const warning = deviceSerialWarning(data.serialNumber, data.deviceName, id);
+    if (warning && !confirm(warning + "\n\nZapisać mimo różnicy?")) {
+      document.querySelector("#serialNumber").focus();
+      return;
+    }
+  }
   if (sale?.loan && !confirm(`Potwierdź, że nabywca to wypożyczający z umowy ${sale.loan.number || "bez numeru"}: ${sale.loan.customer}. Zapisać sprzedaż?`)) return;
   const previousDeviceRecord = previous ? auditSnapshot(previous) : null;
   const previousRecords = records;
