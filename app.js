@@ -4819,19 +4819,23 @@ function modelSerialEntries(row) {
   return [row.serialNumber, row.serialNumber2].map((number, index) => ({ number, model: row.deviceName, index }));
 }
 
+function serialModelKey(name) {
+  return compactQualityKey(name).replace(/^(?:phonak)?(?:ładowarka|ladowarka|charger)(?:phonak)?/u, "charger");
+}
+
 function deviceSerialWarning(serialNumber, deviceName, currentId, context = "devices") {
   const serial = compactSerialForLength(serialNumber);
-  const key = compactQualityKey(deviceName);
+  const key = serialModelKey(deviceName);
   if (!serial || !key) return "";
   const numbers = new Set();
-  const sources = context === "devices" ? { devices: records } : { devices: records, demo: demoRecords, repairs: repairRecords };
+  const sources = { devices: records, demo: demoRecords, repairs: repairRecords };
   for (const [source, rows] of Object.entries(sources)) {
     let index = deviceSerialIndexes.get(rows);
   if (!index) {
     index = new Map();
     for (const row of rows) {
       for (const entry of modelSerialEntries(row)) {
-      const model = compactQualityKey(entry.model);
+      const model = serialModelKey(entry.model);
       const number = compactSerialForLength(entry.number);
       if (!model || number.length < 3) continue;
       if (!index.has(model)) index.set(model, []);
@@ -4841,7 +4845,7 @@ function deviceSerialWarning(serialNumber, deviceName, currentId, context = "dev
     deviceSerialIndexes.set(rows, index);
   }
     for (const row of index.get(key) || []) {
-      if (source !== context || !currentId || row.id !== currentId) numbers.add(row.number);
+      if (row.number !== serial && (source !== context || !currentId || row.id !== currentId)) numbers.add(row.number);
     }
   }
   if (numbers.size < 2) return "";
@@ -20469,7 +20473,8 @@ function createRow(record, activeLoans = []) {
       serviceMatches,
       [],
       deviceSerialWarrantyTitle(record),
-      stockAuditSerialHistoryTitle(record)
+      stockAuditSerialHistoryTitle(record),
+      deviceSerialWarning(record.serialNumber, record.deviceName, record.id)
     ),
     createLocationPill(record.location),
     createDeviceIntakeCell(record),
@@ -20588,7 +20593,8 @@ function createDemoRow(record, agreementGroup = null) {
       serviceMatches,
       [],
       "",
-      stockAuditSerialHistoryTitle(record, "demo")
+      stockAuditSerialHistoryTitle(record, "demo"),
+      deviceSerialWarning(record.serialNumber, record.deviceName, record.id, "demo")
     ),
     createLocationPill(record.location),
     createDateText(record.receivedDate),
@@ -21124,7 +21130,7 @@ function ageLevel(record, age = stockAge(record)) {
   return "fresh";
 }
 
-function createSerialPill(serialNumber, duplicateMatches = [], serviceMatches = [], saleMatches = [], extraTitle = "", inventoryTitle = "") {
+function createSerialPill(serialNumber, duplicateMatches = [], serviceMatches = [], saleMatches = [], extraTitle = "", inventoryTitle = "", warning = "") {
   const hasOrders = serviceMatches.some(match => match.relationKind === "order");
   const hasService = serviceMatches.some(match => match.relationKind !== "order");
   const relationLabel = hasOrders ? (hasService ? "serwis / zamówienie" : "zamówienie") : "serwis";
@@ -21137,7 +21143,7 @@ function createSerialPill(serialNumber, duplicateMatches = [], serviceMatches = 
     duplicateMatches,
     serviceMatches,
     saleMatches,
-    [extraTitle, inventoryTitle].filter(Boolean).join("\n\n")
+    [warning, extraTitle, inventoryTitle].filter(Boolean).join("\n\n")
   );
   const copyTitle = "Kliknij, aby skopiować numer seryjny";
   const defaultTitle = relationTitle ? "" : copyTitle;
@@ -21151,6 +21157,10 @@ function createSerialPill(serialNumber, duplicateMatches = [], serviceMatches = 
 
   const number = document.createElement("span");
   number.className = "serial-pill-number";
+  if (warning) {
+    pill.classList.add("serial-length-warning");
+    pill.setAttribute("aria-label", `Kopiuj numer seryjny ${serialText}. ${warning}`);
+  }
   number.textContent = serialText;
   const icon = createCopyIcon();
   pill.append(number);
@@ -22072,7 +22082,9 @@ function createRepairSerialCell(record) {
   const wrap = document.createElement("div");
   wrap.className = "repair-serial-list";
   serials.forEach((serialNumber) => {
-    wrap.append(createSerialPill(serialNumber, [], [], saleSerialMatchesForSerial(serialNumber, "repairs", record.id)));
+    const model = modelSerialEntries(record).find(entry => entry.number === serialNumber)?.model || record.deviceName;
+    wrap.append(createSerialPill(serialNumber, [], [], saleSerialMatchesForSerial(serialNumber, "repairs", record.id), "", "",
+      deviceSerialWarning(serialNumber, model, record.id, "repairs")));
   });
   return wrap;
 }

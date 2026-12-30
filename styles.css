@@ -11571,6 +11571,17 @@ tbody tr.device-sold-row .date-text.today-date {
     color 0.16s ease;
 }
 
+body table button.serial-pill.serial-length-warning {
+  background: #ffe2da !important;
+  outline: 1px solid #c33c25 !important;
+}
+
+body table button.serial-pill.serial-length-warning :is(.serial-pill-number) {
+  color: #971b10 !important;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
 .serial-pill-number {
   pointer-events: none;
   display: block;
