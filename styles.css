@@ -8800,6 +8800,17 @@ input.pcpr-done-input,
   border-color: #b7d6c3;
 }
 
+.pcpr-outcome[data-outcome="submittedDate"]:has(input:checked) {
+  color: #275b70;
+  background: #edf5f8;
+  border-color: #bed6e0;
+}
+
+.pcpr-outcome[data-outcome="submittedDate"] time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .pcpr-item-details,
 .pcpr-item-content small {
   display: block;

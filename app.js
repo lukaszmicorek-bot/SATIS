@@ -16013,6 +16013,7 @@ function normalizePricingPcprItem(item) {
     workstation: normalizeLoanHistoryText(item.workstation),
     done: normalizeBooleanFlag(item.done || item.checked || item.completed),
     devicePurchased: normalizeBooleanFlag(item.devicePurchased),
+    submittedDate: item.submittedDate ? isoDateForSave(item.submittedDate) : "",
     patientTransfer: normalizeBooleanFlag(item.patientTransfer),
     office: normalizePricingPcprOffice(item.office || item.pcpr || item.institution),
     place: normalizePcprPlace(item.place || pcprPlaceForOffice(item.office || item.pcpr || item.institution)),
@@ -16170,6 +16171,7 @@ function currentPricingPcprItemSnapshot() {
     year: existingEntry?.year || selectedPcprYear(),
     done: existingEntry?.done || "",
     devicePurchased: existingEntry?.devicePurchased || "",
+    submittedDate: existingEntry?.office === normalizePricingPcprOffice(pcprOfficeInput?.value) ? existingEntry?.submittedDate || "" : "",
     patientTransfer: existingEntry?.patientTransfer || "",
     savedAt: now,
     savedBy: currentSupabaseUser?.email || "",
@@ -16282,7 +16284,7 @@ async function addPricingPcprItem(event) {
 }
 
 async function togglePricingPcprOutcome(id, field, checked) {
-  if (!canManagePricingPcprList() || field !== "devicePurchased") return;
+  if (!canManagePricingPcprList() || !["devicePurchased", "submittedDate"].includes(field)) return;
   const pending = togglePricingPcprOutcome.pending ||= new Set();
   if (pending.has(id) || (pcprForm?.dataset.saving === "1" && activePricingPcprEditId === id)) {
     renderPricingPcprList();
@@ -16290,10 +16292,11 @@ async function togglePricingPcprOutcome(id, field, checked) {
   }
   const currentEntry = pricingPcprList.find((entry) => entry.id === id);
   if (!currentEntry) return;
+  if (field === "submittedDate" && !pricingPcprOfficeTone(currentEntry.office).startsWith("mops-")) return;
   const user = currentSupabaseUser;
   const updatedEntry = normalizePricingPcprItem({
     ...currentEntry,
-    [field]: checked ? "1" : "",
+    [field]: checked ? (field === "submittedDate" ? todayInputValue() : "1") : "",
     savedAt: new Date().toISOString(),
     savedBy: currentSupabaseUser?.email || currentEntry.savedBy,
     workstation: currentWorkstationName() || currentEntry.workstation
@@ -16324,7 +16327,7 @@ async function copyPricingPcprItem(entry) {
     if (!source) return;
     const now = new Date().toISOString();
     const copy = normalizePricingPcprItem({ ...source, id: makeId(), year, createdAt: now, savedAt: now, done: false,
-      devicePurchased: false, patientTransfer: false,
+      devicePurchased: false, patientTransfer: false, submittedDate: "",
       savedBy: user?.email || "", workstation: currentWorkstationName() });
     if (!copy || !await persistPricingPcprItem(copy) || user !== currentSupabaseUser) return;
     pricingPcprList = [copy, ...pricingPcprList.filter(item => item.id !== copy.id)];
@@ -16455,6 +16458,24 @@ function createPricingPcprItem(entry) {
   captionNode.textContent = "Aparat zakupiony";
   label.append(checkbox, captionNode);
   outcomes.append(label);
+  if (item.dataset.officeTone.startsWith("mops-")) {
+    const submission = document.createElement("label");
+    submission.className = "pcpr-outcome";
+    submission.dataset.outcome = "submittedDate";
+    const submitted = document.createElement("input");
+    submitted.type = "checkbox";
+    submitted.checked = Boolean(entry.submittedDate);
+    submitted.disabled = checkbox.disabled;
+    submitted.addEventListener("change", () => togglePricingPcprOutcome(entry.id, "submittedDate", submitted.checked));
+    submission.append(submitted, "Złożono");
+    if (entry.submittedDate) {
+      const date = document.createElement("time");
+      date.dateTime = entry.submittedDate;
+      date.textContent = displayDateForInput(entry.submittedDate);
+      submission.append(date);
+    }
+    outcomes.append(submission);
+  }
   if (entry.done && !(entry.devicePurchased || entry.patientTransfer)) {
     const legacy = document.createElement("small");
     legacy.textContent = "Wcześniejsze oznaczenie";
