@@ -4823,10 +4823,10 @@ function serialModelKey(name) {
   return compactQualityKey(name).replace(/^(?:phonak)?(?:ładowarka|ladowarka|charger)(?:phonak)?/u, "charger");
 }
 
-function deviceSerialWarning(serialNumber, deviceName, currentId, context = "devices") {
+function serialHistory(serialNumber, deviceName, currentId, context) {
   const serial = compactSerialForLength(serialNumber);
   const key = serialModelKey(deviceName);
-  if (!serial || !key) return "";
+  if (!serial || !key) return new Set();
   const numbers = new Set();
   const sources = { devices: records, demo: demoRecords, repairs: repairRecords };
   for (const [source, rows] of Object.entries(sources)) {
@@ -4848,6 +4848,12 @@ function deviceSerialWarning(serialNumber, deviceName, currentId, context = "dev
       if (row.number !== serial && (source !== context || !currentId || row.id !== currentId)) numbers.add(row.number);
     }
   }
+  return numbers;
+}
+
+function deviceSerialWarning(serialNumber, deviceName, currentId, context = "devices") {
+  const serial = compactSerialForLength(serialNumber);
+  const numbers = serialHistory(serialNumber, deviceName, currentId, context);
   if (numbers.size < 2) return "";
   const lengths = new Map();
   for (const number of numbers) lengths.set(number.length, (lengths.get(number.length) || 0) + 1);
@@ -4855,6 +4861,38 @@ function deviceSerialWarning(serialNumber, deviceName, currentId, context = "dev
   if (!common.length || lengths.get(serial.length) >= 2) return "";
   const [expected, count] = common[0];
   return `Numer seryjny ma ${serialLengthLabel(serial.length)}. Dla tego modelu ${count} z ${numbers.size} numerów w historii ma długość ${serialLengthLabel(expected)}. Sprawdź numer na opakowaniu.`;
+}
+
+function prefix21Review(row, source, id, stock) {
+  const changes = new Map();
+  const pending = [];
+  for (const { number, model } of modelSerialEntries(row)) {
+    const serial = compactSerialForLength(number);
+    if (!serial.startsWith("21")) continue;
+    const name = String(model || "").normalize("NFD").replace(/\p{M}/gu, "");
+    if (!/\b(?:phonak|audeo|naida|sky|key|ke|one|envision|commence)(?=\b|\d)/i.test(name)
+      && !/\bphonak\b/i.test(row.manufacturer || "")) continue;
+    const history = serialHistory(number, model, id, source);
+    const shorter = serial.slice(2);
+    const peers = [...history].filter(n => n.length === shorter.length);
+    const collision = source !== "repairs" && (stock ? stock.has(shorter) :
+      [records, demoRecords].some(rows => rows.some(r => r.id !== id && compactSerialForLength(r.serialNumber) === shorter)));
+    if (shorter.length >= 4 && !shorter.startsWith("21") && peers.length >= 2 &&
+        peers.length / history.size >= 0.8 && !collision &&
+        ![...history].some(n => n.length === serial.length && !n.startsWith("21"))) {
+      changes.set(number, shorter);
+    } else {
+      pending.push(number);
+    }
+  }
+  if (!changes.size) return { pending };
+  const fix = n => changes.get(n) || n;
+  const updated = { ...row, serialNumber: fix(row.serialNumber) };
+  if (row.serialNumber2) updated.serialNumber2 = fix(row.serialNumber2);
+  if (Array.isArray(row.sourceSerialNumbers)) updated.sourceSerialNumbers = row.sourceSerialNumbers.map(fix);
+  if (row.orderItems?.length) updated.orderItems = row.orderItems.map(item =>
+    Array.isArray(item.serialNumbers) ? { ...item, serialNumbers: item.serialNumbers.map(fix) } : item);
+  return { updated, pending, changes };
 }
 
 function confirmModelSerialLengths(context, data, previous) {
@@ -19541,6 +19579,14 @@ function renderDataControlResults(allIssues) {
   const renderedIssues = visibleTableItems(issues, "dataControl");
 
   dataControlSummary.textContent = `${formatDataIssueCount(issues.length)} (${currentYear})`;
+  const corrections = allIssues.filter(issue => issue.prefixCorrection);
+  if (corrections.length && canManageAuditLogs() && hasSupabaseConfig) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = `Usuń prefiks 21 (${corrections.length})`;
+    button.onclick = () => applyPrefixCorrections(corrections);
+    dataControlSummary.append(" ", button);
+  }
   olderDataControlSummary.textContent = `${formatDataIssueShortCount(olderIssues.length)} sprzed ${currentYear}`;
   renderDataControlStats(currentYearIssues, currentYearIssues.length);
   renderTableRows(dataControlBody, renderedIssues.map(createDataControlRow));
@@ -19616,8 +19662,50 @@ function dataControlSearchBlob(issue) {
     .join("\n");
 }
 
+let prefixCorrectionBusy = false;
+async function applyPrefixCorrections(issues) {
+  if (prefixCorrectionBusy || !canManageAuditLogs() ||
+      !confirm(`Poprawić numery w ${issues.length} wpisach ze wszystkich lat? Dokumenty historyczne pozostaną bez zmian.`)) return;
+  prefixCorrectionBusy = true;
+  const generation = sensitiveStateGeneration;
+  let saved = 0;
+  try {
+    for (const { source, record } of issues) {
+      if (generation !== sensitiveStateGeneration || !canManageAuditLogs()) break;
+      const rows = source === "devices" ? records : source === "demo" ? demoRecords : repairRecords;
+      if (!rows.includes(record)) continue;
+      const { updated } = prefix21Review(record, source, record.id);
+      if (!updated) continue;
+      await upsertSupabaseRecord(source === "repairs" ? SUPABASE_REPAIR_TABLE : SUPABASE_DEVICE_TABLE, updated);
+      saved++;
+      if (generation !== sensitiveStateGeneration) break;
+      const replace = item => item === record ? updated : item;
+      if (source === "devices") records = records.map(replace);
+      else if (source === "demo") demoRecords = demoRecords.map(replace);
+      else repairRecords = repairRecords.map(replace);
+    }
+    alert(`Poprawiono wpisów: ${saved} z ${issues.length}.`);
+  } catch (error) {
+    alert(`Przerwano po ${saved} zapisach. ${error.message}`);
+  } finally {
+    prefixCorrectionBusy = false;
+    invalidateDataControlCache();
+    render();
+  }
+}
+
 function buildDataControlIssues() {
   const issues = [];
+  const stock = new Set([...records, ...demoRecords].map(row => compactSerialForLength(row.serialNumber)));
+  for (const [source, rows] of Object.entries({ devices: records, demo: demoRecords, repairs: repairRecords })) {
+    for (const record of rows) {
+      const { changes, pending } = prefix21Review(record, source, record.id, stock);
+      if (changes) addDataControlIssue(issues, record, source, "warning", "serial", "Zbędny prefiks 21",
+        [...changes].map(([from, to]) => `${from} → ${to}`).join(", "), { prefixCorrection: true });
+      if (pending.length) addDataControlIssue(issues, record, source, "warning", "serial", "Sprawdź początek numeru",
+        `Pozostawiono 21: ${pending.join(", ")}. Porównaj z etykietą.`, { serialNumber: pending[0] });
+    }
+  }
   const duplicateIndex = createDataControlDuplicateIndex();
 
   duplicateIndex.forEach((matches, serialKey) => {
@@ -29454,6 +29542,7 @@ async function saveFormRecord(event) {
   if (recordForm.dataset.saving === "1") return;
   const id = document.querySelector("#recordId").value;
   const data = formRecord();
+  Object.assign(data, prefix21Review(data, "devices", id).updated);
   const privatePaymentValue = privatePaymentFormValue();
   let savedRecord;
   if (!validateDeviceDateOrder({ receivedDate: data.receivedDate, pickupDate: data.pickupDate }, { focus: true })) return;
@@ -29577,6 +29666,7 @@ async function saveRepairFormRecord(event) {
   const id = document.querySelector("#repairId").value;
   if (!validatePersonalFormPhone(document.querySelector("#repairPhone"), true)) return;
   const data = repairFormRecord();
+  Object.assign(data, prefix21Review(data, "repairs", id).updated);
   let savedRecord;
   if (!validateRepairDateOrder(data, { focus: true })) return;
   if (!confirmSerialNumberSave(data.serialNumber, "repairs", id)) return;
@@ -29689,6 +29779,7 @@ async function saveDemoFormRecord(event) {
   const id = document.querySelector("#demoId").value;
   const recordId = id || demoForm.dataset.draftId || `${DEMO_ID_PREFIX}${makeId()}`;
   let data = demoFormRecord();
+  Object.assign(data, prefix21Review(data, "demo", id).updated);
   if (!validateDemoDateOrder(data, { focus: true })) return;
   let savedRecord;
   if (!id && !data.serialNumber) {
