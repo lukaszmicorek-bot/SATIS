@@ -566,7 +566,8 @@ const pricingFields = [
 const DEVICE_DATE_FIELDS = ["receivedDate", "pickupDate", "returnDate"];
 const DEVICE_DATE_VALIDATION_FIELDS = [
   { field: "receivedDate", label: "Data przyjęcia", selector: "#receivedDate" },
-  { field: "pickupDate", label: "Data odbioru", selector: "#pickupDate" }
+  { field: "pickupDate", label: "Data odbioru", selector: "#pickupDate" },
+  { field: "returnDate", label: "Data zwrotu", selector: "#returnDate" }
 ];
 const REPAIR_DATE_FIELDS = ["receivedDate", "sentDate", "returnDate", "pickupDate"];
 const DEMO_DATE_FIELDS = ["receivedDate", "manufacturerReturnDate", "manufacturerReturnedDate", "loanDate", "returnDate"];
@@ -28820,7 +28821,6 @@ function demoFormRecord() {
   data.manufacturerReturnDateCleared = data.manufacturerReturnDate ? "" : normalizeBooleanFlag(data.manufacturerReturnDateCleared);
   data.manufacturerReturned = normalizeBooleanFlag(data.manufacturerReturned);
   if (data.manufacturerReturnedDate) data.manufacturerReturned = "1";
-  if (data.manufacturerReturned === "1" && !data.manufacturerReturnedDate) data.manufacturerReturnedDate = todayInputValue();
   if (data.manufacturerReturned !== "1") data.manufacturerReturnedDate = "";
   data.purpose = normalizeDemoPurpose(data.purpose);
   data.location = normalizeDemoLocation(data.location);
@@ -28829,18 +28829,12 @@ function demoFormRecord() {
   data.currentAttachments = normalizeDemoAttachments(demoCurrentAttachmentsDraft);
   data.loanHistoryManaged = true;
   const selectedStatus = normalizeDemoStatus(data.status, data);
-  if (selectedStatus === "ZWRÓCONO" && !data.currentUser && !data.returnDate && !data.manufacturerReturnedDate) {
-    data.manufacturerReturned = "1";
-    data.manufacturerReturnedDate = todayInputValue();
-  }
   if (data.manufacturerReturnedDate) {
     data.status = "ZWRÓCONO";
   } else if (data.returnDate && data.currentUser) {
     data.status = "ZWRÓCONO";
   }
-  if (!data.manufacturerReturnedDate && !data.manufacturerReturnDate && data.status === "ZWRÓCONO" && data.currentUser) {
-    if (!data.returnDate) data.returnDate = todayInputValue();
-  } else if (data.currentUser && !data.loanDate) {
+  if (data.currentUser && !data.loanDate && data.status !== "ZWRÓCONO") {
     data.loanDate = todayInputValue();
   }
   if (data.manufacturerReturnedDate || (data.status === "ZWRÓCONO" && data.currentUser)) {
@@ -29090,7 +29084,9 @@ function clearDeviceDateValidationError() {
 
 function validateDeviceDateOrder(data = deviceDateValidationData(), options = {}) {
   clearDeviceDateValidationError();
-  const violation = deviceDateValidationViolation(data);
+  const violation = deviceDateValidationViolation(data) ||
+    (document.querySelector("#type")?.value === "ZWROT" && !isoDateForSave(document.querySelector("#returnDate")?.value)
+      ? { selector: "#returnDate", message: "Aby zapisać zwrot, wpisz datę zwrotu." } : null);
   if (!violation) return true;
   const input = document.querySelector(violation.selector);
   if (deviceFormError) deviceFormError.textContent = violation.message;
@@ -29289,7 +29285,17 @@ function showDemoDateValidationError(violation, options = {}) {
 }
 
 function validateDemoDateOrder(data = demoDateValidationData(), options = {}) {
-  return showDemoDateValidationError(demoDateValidationViolation(data), options);
+  const manufacturer = document.querySelector("#demoManufacturerReturned")?.checked || data.manufacturerReturnedDate;
+  const returned = document.querySelector("#demoStatus")?.value === "ZWRÓCONO";
+  const loan = document.querySelector("#demoCurrentUser")?.value.trim() || data.loanDate;
+  let violation = demoDateValidationViolation(data);
+  if (!violation && (manufacturer || returned) && loan && !data.returnDate) {
+    violation = { selector: "#demoReturnDate", message: "Wpisz datę zwrotu z wypożyczenia." };
+  }
+  if (!violation && (manufacturer || (returned && !loan && !data.returnDate)) && !data.manufacturerReturnedDate) {
+    violation = { selector: "#demoManufacturerReturnedDate", message: "Wpisz datę zwrócenia do producenta." };
+  }
+  return showDemoDateValidationError(violation, options);
 }
 
 function updateRepairWarrantyHint(data = repairFormRecord()) {
@@ -29342,7 +29348,7 @@ function syncDemoReturnedStatus() {
 
   if (hasActiveLoan) {
     const returnDateInput = document.querySelector("#demoReturnDate");
-    if (!returnDateInput.value) setDateInputValue(returnDateInput, todayInputValue());
+    if (!returnDateInput.value) returnDateInput.focus();
     returnDateInput.dataset.autoValue = "";
   } else {
     syncDemoManufacturerReturned(true);
@@ -29363,10 +29369,7 @@ function syncDemoManufacturerReturned(checked) {
 
   checkbox.checked = Boolean(checked);
   if (checkbox.checked) {
-    if (!dateInput.value) {
-      setDateInputValue(dateInput, todayInputValue());
-      dateInput.dataset.autoValue = todayInputValue();
-    }
+    if (!dateInput.value) dateInput.focus();
     document.querySelector("#demoStatus").value = "ZWRÓCONO";
     return;
   }
